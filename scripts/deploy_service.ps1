@@ -151,7 +151,7 @@ $serviceParameters = "--base-dir `"$AppDirectory`""
 # AppEnvironmentExtra replaces the service's whole extra environment block, so
 # every name the service needs belongs in this one list: re-running the
 # installer with a narrower list silently unsets the others.
-$serviceEnv = @("APP_PORT=$Port", "STORAGE_ROOT=$StorageRoot")
+$serviceEnv = @("APP_PORT=$Port", "STORAGE_ROOT=$StorageRoot", "TTS_PROVIDER=edge")
 if ($EngineHost) { $serviceEnv += "LM_ENGINE_HOST=$EngineHost" }
 
 $plan = @(
