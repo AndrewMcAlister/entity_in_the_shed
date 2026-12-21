@@ -69,6 +69,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/get-last-model-index", get(api::last_model_index))
         .route("/api/set-last-model-index", post(api::set_last_model_index))
         .route("/api/refresh-models", post(api::refresh_models))
+        .route("/api/speak", post(api::speak))
         // The browser's proactive switch and its empty delivery queue.
         .route("/api/entity/proactive", post(api::entity_proactive))
         .route("/api/entity/state", get(api::entity_state))

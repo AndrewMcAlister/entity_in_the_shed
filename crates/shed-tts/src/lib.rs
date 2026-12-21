@@ -13,9 +13,13 @@
 //! | the rest of the TTS file | the stage that first calls it |
 
 mod catalog;
+mod edge;
+mod settings;
 
 pub use catalog::{
     choose_tts_voice, coerce_f64, coerce_voice_depth, list_available_voices, normalize_voice_depth,
     voice_matches_language, voice_preference_score, voice_tier, VOICE_TIER_LEGACY,
     VOICE_TIER_MULTILINGUAL, VOICE_TIER_NEURAL, VOICE_TIER_WEIGHT,
 };
+pub use edge::{synthesize_edge, token, EdgeSynthesisError};
+pub use settings::{edge_pitch_string, edge_rate_string, edge_volume_string, tts_settings};

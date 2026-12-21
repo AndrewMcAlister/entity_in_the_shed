@@ -26,6 +26,7 @@ chrono = { version = "0.4", default-features = false, features = ["std"] }
 # inside a substitution callback, and lazy `*?` matches — all of them RE2-excluded, and all of
 # them transcribed from Python's `re` rather than re-derived (see crates/shed-chat/Cargo.toml).
 fancy-regex = "0.20"
+futures-util = "0.3"    # shed-tts: WebSocket sink and stream adapters
 http-body-util = "0.1"  # shed-http tests: collect the response body
 rand = "0.9"            # shed-llm: `random.randint(0, LM_ENGINE_RETRY_JITTER_MS)`, the wait's jitter
 # `default-features = false` because the defaults pull in `charset` (a charset sniffer no shed
@@ -43,6 +44,7 @@ serde = { version = "1", features = ["derive"] } # shed-gates: manifest + layer 
 serde_json = "1"        # shed-config: JSON env values; shed-text: Python `str()` over values; shed-http: /health payload; shed-conversation: profile.rs reads whatever the model returned as one `Value`; shed-chat: the reply document, the messages array and the response `_meta`
 sha2 = "0.10"           # shed-gates: frozen-asset manifest
 tokio = { version = "1", features = ["io-util", "macros", "net", "rt-multi-thread", "signal", "time"] } # shed-server: runtime + bind + raw smoke socket + ctrl-c; shed-llm: the retry ladder's sleep
+tokio-tungstenite = { version = "0.30", features = ["connect", "handshake", "stream", "native-tls"] } # shed-tts: Edge read-aloud WebSocket synthesis
 tower = { version = "0.5", features = ["util"] } # shed-http tests: oneshot the router
 toml = "0.8"            # shed-gates: reads each crate's Cargo.toml
 tracing = "0.1"         # shed-logging + every crate's app lines

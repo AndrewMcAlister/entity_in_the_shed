@@ -9,6 +9,10 @@ publish = false
 workspace = true
 
 [dependencies]
+tokio.workspace = true        # edge/synthesis.rs: the receive timeout
 serde_json.workspace = true   # catalog entries are JSON objects end to end
 shed-text = { path = "../shed-text" } # locale.rs: a voice's locale collapses through the same rules a browser head does
+futures-util.workspace = true  # edge/synthesis.rs: WebSocket sink/stream adapters
+tokio-tungstenite.workspace = true # edge/synthesis.rs: Microsoft Edge read-aloud WebSocket
 tracing.workspace = true      # the catalog reports a snapshot it could not read
+uuid.workspace = true         # edge/synthesis.rs: connection id and MUID

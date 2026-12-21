@@ -23,11 +23,13 @@ mod chat;
 mod entity;
 mod models;
 mod picker;
+mod speak;
 
 pub use chat::chat;
 pub use entity::{entity_outbox, entity_outbox_ack, entity_proactive, entity_state};
 pub use models::{last_model_index, models, refresh_models, set_last_model_index};
 pub use picker::{characters, countries, voices};
+pub use speak::speak;
 
 use serde::Deserialize;
 

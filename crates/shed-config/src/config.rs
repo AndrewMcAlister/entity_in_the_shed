@@ -16,7 +16,8 @@ use std::path::{Path, PathBuf};
 use crate::envsrc::EnvSource;
 use crate::lm::{LmEngine, LmStudio};
 use crate::parse::{
-    getenv_int, getenv_str, normalize_model_name, parse_bool, parse_json_list, parse_json_map,
+    getenv_float, getenv_int, getenv_str, normalize_model_name, parse_bool, parse_json_list,
+    parse_json_map,
 };
 use crate::ConfigError;
 
@@ -131,6 +132,11 @@ pub struct TtsSettings {
     /// reads an int and `index()` renders `bool(…)`, so any nonzero value —
     /// not just 1 — enables the browser's own speech synthesis.
     pub browser_fallback: bool,
+    /// `TTS_DEFAULT_RATE` (`agent.py:561`), the neutral speech rate a delivery
+    /// style multiplies before the route clamps it.
+    pub default_rate: f64,
+    /// `TTS_TIMEOUT` (`agent.py:558`), the whole-synthesis timeout in seconds.
+    pub timeout_seconds: u64,
 }
 
 impl TtsSettings {
@@ -142,6 +148,8 @@ impl TtsSettings {
                 .to_lowercase(),
             default_voice: getenv_str(src, "TTS_DEFAULT_VOICE", "").trim().to_owned(),
             browser_fallback: getenv_int(src, "TTS_BROWSER_FALLBACK", 1) != 0,
+            default_rate: getenv_float(src, "TTS_DEFAULT_RATE", 1.0),
+            timeout_seconds: getenv_int(src, "TTS_TIMEOUT", 60).max(1) as u64,
         }
     }
 }
