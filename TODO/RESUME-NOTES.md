@@ -1,5 +1,18 @@
 # Resume Notes — 2026-11-21 (slice 4f-1 committed)
 
+## Current slice — 2026-12-22
+
+- `TODO/SLICE-4f2-BRIEF.md` is the required implementation brief for the agent loop, recovery,
+  persistence handoff, and runtime guards. It was generated from the current reference function
+  definitions (`agent.py:7799-8454`) because the reference has uncommitted edits and the old numeric
+  anchors had drifted. It contains all 10 required functions and all 147 recovery tests.
+- Citron is confirmed as the running engine on `127.0.0.1:8080` (`Qwen4-35B-A3B`). Its
+  OpenAI-compatible `/v1/models` and `/v1/chat/completions` endpoints work with the existing
+  `shed-llm` transport; no Citron-specific discovery rewrite is needed.
+- The browser's chatterbox and chat errors are missing HTTP routes, not a frontend defect:
+  `POST /api/entity/proactive` and `POST /api/chat` currently return empty 404s. The HTTP surface
+  remains 4f-3, and the entity routes remain Stage 7; do not substitute stubs for those stages.
+
 Rename this file with a `_DONE` suffix once Stage 9 closes (same time as PLAN-Rust-Clone.md), per principle 21.
 Update this file at every milestone: each stage-slice commit, and any decision
 or discovery a resuming session would otherwise have to re-derive.
