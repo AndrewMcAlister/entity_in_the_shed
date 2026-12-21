@@ -63,6 +63,8 @@ pub struct AppConfig {
     pub model_selection_requires_password: bool,
     /// The TTS block `/api/voices` answers from.
     pub tts: TtsSettings,
+    /// The entity block `/api/entity/*` answers from.
+    pub entity: EntitySettings,
 }
 
 impl AppConfig {
@@ -107,6 +109,7 @@ impl AppConfig {
                 false,
             ),
             tts: TtsSettings::from_source(src),
+            entity: EntitySettings::from_source(src),
         })
     }
 }
@@ -139,6 +142,30 @@ impl TtsSettings {
                 .to_lowercase(),
             default_voice: getenv_str(src, "TTS_DEFAULT_VOICE", "").trim().to_owned(),
             browser_fallback: getenv_int(src, "TTS_BROWSER_FALLBACK", 1) != 0,
+        }
+    }
+}
+
+/// The entity block the picker's proactive delivery and its routes read.
+/// Everything is off by default, as the source's unprompted-speech switches are.
+#[derive(Debug, Clone)]
+pub struct EntitySettings {
+    pub proactive_enabled: bool,
+    pub say_enabled: bool,
+    pub sse_enabled: bool,
+    pub outbox_poll_ms: u64,
+    pub sse_max_subscribers: u64,
+}
+
+impl EntitySettings {
+    #[must_use]
+    pub fn from_source(src: &EnvSource) -> Self {
+        Self {
+            proactive_enabled: parse_bool(src.get("ENTITY_PROACTIVE_ENABLED"), false),
+            say_enabled: parse_bool(src.get("ENTITY_SAY_ENABLED"), false),
+            sse_enabled: parse_bool(src.get("ENTITY_SSE_ENABLED"), false),
+            outbox_poll_ms: getenv_int(src, "ENTITY_OUTBOX_POLL_MS", 2000).max(500) as u64,
+            sse_max_subscribers: getenv_int(src, "ENTITY_SSE_MAX_SUBSCRIBERS", 4).max(1) as u64,
         }
     }
 }
@@ -462,6 +489,27 @@ mod tests {
     }
 
     #[test]
+    fn entity_settings_are_read_with_the_sources_floors() -> Result<(), ConfigError> {
+        let root = std::env::temp_dir().join(format!("shed-config-entity-{}", std::process::id()));
+        let config = AppConfig::from_source(
+            &src(&[
+                ("STORAGE_ROOT", root.to_string_lossy().as_ref()),
+                ("ENTITY_PROACTIVE_ENABLED", "yes"),
+                ("ENTITY_SSE_ENABLED", "off"),
+                ("ENTITY_OUTBOX_POLL_MS", "250"),
+                ("ENTITY_SSE_MAX_SUBSCRIBERS", "0"),
+            ]),
+            Path::new("."),
+        )?;
+        assert!(config.entity.proactive_enabled);
+        assert!(!config.entity.sse_enabled);
+        assert_eq!(config.entity.outbox_poll_ms, 500);
+        assert_eq!(config.entity.sse_max_subscribers, 1);
+        let _ = std::fs::remove_dir_all(&root);
+        Ok(())
+    }
+
+    #[test]
     fn the_page_and_voice_settings_default_to_what_the_source_boots_with() -> Result<(), ConfigError>
     {
         // The three values `index()` renders, and the two the voice routes read, with
@@ -480,6 +528,11 @@ mod tests {
             config.tts.browser_fallback,
             "the source reads an int that defaults to 1, and bool(1) is true"
         );
+        assert!(!config.entity.proactive_enabled);
+        assert!(!config.entity.say_enabled);
+        assert!(!config.entity.sse_enabled);
+        assert_eq!(config.entity.outbox_poll_ms, 2000);
+        assert_eq!(config.entity.sse_max_subscribers, 4);
         let _ = std::fs::remove_dir_all(&root);
         Ok(())
     }

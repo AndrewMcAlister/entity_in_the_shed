@@ -19,9 +19,13 @@
 //! `X-Request-ID` every `/api/` response gets, which [`crate::request_id`]
 //! puts there and every handler below can read.
 
+mod chat;
+mod entity;
 mod models;
 mod picker;
 
+pub use chat::chat;
+pub use entity::{entity_outbox, entity_outbox_ack, entity_proactive, entity_state};
 pub use models::{last_model_index, models, refresh_models, set_last_model_index};
 pub use picker::{characters, countries, voices};
 
@@ -45,6 +49,9 @@ pub(super) struct Args {
     /// `api_get_last_model_index` (`agent.py:8705`): answer as plain text.
     #[serde(default, rename = "text_report_format")]
     pub(super) text_report_format: Option<String>,
+    /// The entity routes (`agent.py:11154-11357`): the browser's durable identity.
+    #[serde(default)]
+    pub(super) client_id: Option<String>,
 }
 
 impl Args {

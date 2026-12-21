@@ -13,6 +13,7 @@
 //! (`CharacterCatalog::index`/`files` are `agent.py:942`/`948`), not to this
 //! struct, so a route never has to remember to invalidate anything.
 
+use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 
 use shed_characters::catalog::{characters_dir, CharacterCatalog};
@@ -37,6 +38,10 @@ pub struct AppCore {
     pub context: ContextSettings,
     /// The country index and per-country file caches (`agent.py:942`–`948`).
     pub characters: CharacterCatalog,
+    /// Per-client proactive preference. The durable client record and outbox
+    /// arrive with the full entity stage; this is the route-level owner for the
+    /// switch the browser writes.
+    entity_preferences: Mutex<HashMap<String, bool>>,
     /// The page and asset files the browser asks for by name.
     pub paths: PagePaths,
     /// `index.html` with its three values substituted, rendered on the first
@@ -67,6 +72,7 @@ impl AppCore {
             models: Mutex::new(models),
             context,
             characters,
+            entity_preferences: Mutex::new(HashMap::new()),
             paths,
             rendered_page: OnceLock::new(),
         }
@@ -83,6 +89,21 @@ impl AppCore {
     /// discovery (`agent.py:1256`), which is what a refresh does.
     pub fn replace_models(&self, next: ModelCatalog) {
         *self.lock_models() = next;
+    }
+
+    pub fn entity_preference(&self, client_id: &str) -> Option<bool> {
+        self.entity_preferences
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .get(client_id)
+            .copied()
+    }
+
+    pub fn set_entity_preference(&self, client_id: &str, enabled: bool) {
+        self.entity_preferences
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .insert(client_id.to_owned(), enabled);
     }
 
     /// The catalog's lock. Poisoning would mean a panic happened while a

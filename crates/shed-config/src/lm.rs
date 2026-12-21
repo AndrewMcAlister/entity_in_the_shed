@@ -94,6 +94,11 @@ pub struct LmEngine {
     /// is told about as `chat_request_timeout_ms`. `None` — the disable words,
     /// or the source's own falsy branch — says the page waits without a timer.
     pub reply_timeout_seconds: Option<i64>,
+    /// `LM_ENGINE_NUM_PREDICT` (`agent.py:399`): the generation request sent
+    /// when a turn does not ask for a different budget.
+    pub num_predict: u64,
+    /// `LM_ENGINE_MAX_GENERATION` (`agent.py:406`): the cap on that request.
+    pub max_generation: u64,
 }
 
 impl LmEngine {
@@ -138,6 +143,8 @@ impl LmEngine {
                 "LM_ENGINE_REPLY_TIMEOUT",
                 Some(DEFAULT_REPLY_TIMEOUT_SECONDS),
             ),
+            num_predict: getenv_int(src, "LM_ENGINE_NUM_PREDICT", 4096).max(1) as u64,
+            max_generation: getenv_int(src, "LM_ENGINE_MAX_GENERATION", 4096).max(1) as u64,
         }
     }
 }

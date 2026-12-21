@@ -65,9 +65,18 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/voices", get(api::voices))
         .route("/api/characters", get(api::characters))
         .route("/api/models", get(api::models))
+        .route("/api/chat", post(api::chat))
         .route("/api/get-last-model-index", get(api::last_model_index))
         .route("/api/set-last-model-index", post(api::set_last_model_index))
         .route("/api/refresh-models", post(api::refresh_models))
+        // The browser's proactive switch and its empty delivery queue.
+        .route("/api/entity/proactive", post(api::entity_proactive))
+        .route("/api/entity/state", get(api::entity_state))
+        .route("/api/entity/outbox", get(api::entity_outbox))
+        .route(
+            "/api/entity/outbox/{delivery_id}/ack",
+            post(api::entity_outbox_ack),
+        )
         // `before_request`/`after_request` (`agent.py:1015-1027`) are global,
         // and each one decides for itself whether the path starts with
         // `/api/`; one middleware that does the same test is the same pair.

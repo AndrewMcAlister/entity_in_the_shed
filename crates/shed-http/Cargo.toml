@@ -8,9 +8,15 @@ axum = { workspace = true }
 serde = { workspace = true } # api/mod.rs: `#[derive(Deserialize)]` for the query args
 serde_json = { workspace = true }
 shed-characters = { path = "../shed-characters" }
+# api/chat.rs reads the model's reply document before putting it in the browser payload.
+shed-chat = { path = "../shed-chat" }
 shed-config = { path = "../shed-config" }
-shed-llm = { path = "../shed-llm" } # api/models.rs: /api/refresh-models re-runs discovery
+shed-llm = { path = "../shed-llm" } # api/models.rs: /api/refresh-models re-runs discovery; api/chat.rs asks the engine
 shed-models = { path = "../shed-models" }
+# api/chat.rs appends the supported-language guidance block to the character prompt.
+shed-prompts = { path = "../shed-prompts" }
+# api/entity.rs resolves and mints the browser identity before reading or writing its preference.
+shed-store = { path = "../shed-store" }
 shed-text = { path = "../shed-text" }
 shed-tts = { path = "../shed-tts" }
 tracing = { workspace = true }

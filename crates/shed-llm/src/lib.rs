@@ -23,11 +23,13 @@
 //! Stage 4 assembles it, the engine consumes it. Nothing here stores one, and nothing here parses
 //! one, unless it is an SSE event on its way to becoming a delta.
 
+mod chat;
 mod discovery;
 mod request_id;
 mod retry;
 mod stream;
 
+pub use chat::{call_chat_completion, ChatCompletion};
 pub use discovery::discover_lm_studio_models;
 pub use request_id::new_request_id;
 pub use retry::{LmRequestError, LmTransport};

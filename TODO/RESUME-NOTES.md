@@ -9,9 +9,13 @@
 - Citron is confirmed as the running engine on `127.0.0.1:8080` (`Qwen4-35B-A3B`). Its
   OpenAI-compatible `/v1/models` and `/v1/chat/completions` endpoints work with the existing
   `shed-llm` transport; no Citron-specific discovery rewrite is needed.
-- The browser's chatterbox and chat errors are missing HTTP routes, not a frontend defect:
-  `POST /api/entity/proactive` and `POST /api/chat` currently return empty 404s. The HTTP surface
-  remains 4f-3, and the entity routes remain Stage 7; do not substitute stubs for those stages.
+- A first working browser slice now exists: `POST /api/chat`, `POST /api/entity/proactive`,
+  `GET /api/entity/state`, `GET /api/entity/outbox`, and the outbox ack route are registered.
+  The chat route calls Citron's non-streaming `/v1/chat/completions`, disables thinking through
+  `chat_template_kwargs.enable_thinking=false`, and was verified live on a spare port: Australia's
+  picker state and a one-word Citron reply both worked. The proactive preference is process-local
+  until the durable client record arrives; the outbox is empty; deferred jobs, persona history,
+  tools, recovery, SSE and the slow loop remain their planned 4f-2/4f-3/Stage 7 work.
 
 Rename this file with a `_DONE` suffix once Stage 9 closes (same time as PLAN-Rust-Clone.md), per principle 21.
 Update this file at every milestone: each stage-slice commit, and any decision

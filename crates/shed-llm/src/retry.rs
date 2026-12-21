@@ -38,6 +38,7 @@ use std::time::Duration;
 
 use rand::Rng;
 use reqwest::{Client, Error as ReqwestError, Method, Response};
+use serde_json::Value;
 use tokio::time::sleep;
 use tracing::warn;
 
@@ -179,6 +180,33 @@ impl LmTransport {
         timeout: Duration,
         purpose: &str,
     ) -> Result<Response, LmRequestError> {
+        self.call_with_body(request_id, method, url, timeout, purpose, None)
+            .await
+    }
+
+    /// The same ladder, with a JSON request body attached to every attempt.
+    pub async fn call_json(
+        &self,
+        request_id: &str,
+        method: Method,
+        url: &str,
+        timeout: Duration,
+        purpose: &str,
+        body: &Value,
+    ) -> Result<Response, LmRequestError> {
+        self.call_with_body(request_id, method, url, timeout, purpose, Some(body))
+            .await
+    }
+
+    async fn call_with_body(
+        &self,
+        request_id: &str,
+        method: Method,
+        url: &str,
+        timeout: Duration,
+        purpose: &str,
+        body: Option<&Value>,
+    ) -> Result<Response, LmRequestError> {
         let retries = self.engine.transient_retries;
         // 1053 and 1063 print `retries + 1`, which is the number of attempts, not of retries.
         let attempts = retries + 1;
@@ -191,13 +219,12 @@ impl LmTransport {
         while attempt <= retries {
             attempt += 1;
 
-            let response = match self
-                .client
-                .request(method.clone(), url)
-                .timeout(timeout)
-                .send()
-                .await
-            {
+            let request = self.client.request(method.clone(), url).timeout(timeout);
+            let request = match body {
+                Some(body) => request.json(body),
+                None => request,
+            };
+            let response = match request.send().await {
                 Ok(response) => response,
                 Err(error) => {
                     // 1050: the guard is on the exception *and* on the attempts left, and the
