@@ -101,6 +101,19 @@ under a second set of names. Divergences the duplication carries:
 | The per-IP token cache is keyed by `CF-Connecting-IP`/`X-Forwarded-For` only; a direct connection has no address, so its token is returned but not cached | `request_client_ip`'s third candidate is the socket peer, and the clone's router is not wrapped in `ConnectInfo`; behind the tunnel deployment the two proxy headers are what carries, and the cache is an optimisation the browser token already covers | `api/auth.rs`, `client_ip` |
 | The frozen client files changed: `templates/index.html` carries two labelled password fields ("McTrader password", "Market Data password") and `static/app-helpers.js` a second token key, where D2 froze both byte-for-byte from the Python app | the feature the user asked for is a second password door in the page; the manifest was regenerated for the three touched files, so the gate still proves every other frozen byte | `tests/assets.manifest.json`, `tests/test_mobile_client.js` |
 
+### The chat tool loop (MCP tools on the turn)
+
+The entity's turn now offers the discovered MCP tools of both services and
+executes the calls the model asks for. What the source does around that loop
+is not all here yet:
+
+| Difference | Why | Evidence |
+|---|---|---|
+| The loop is bounded at three tool rounds plus one final tool-less turn; the source's own cap and recovery arrive with the 4f-2 port | a turn that never ends is worse than a turn that stops and answers | `api/tools.rs`, `MAX_TOOL_ROUNDS`, `the_loop_stops_at_the_cap_and_answers_in_text` |
+| A tool that needs a credential is offered to everyone; without a cached token the call runs and the service's own refusal reaches the model, where the source hides the tool until sign-in (`resolve_available_tools`, `build_protected_tool_auth_reply`) | the hiding rule is 4f-2's auth gating; the injection half of it (`call_mctrader_mcp_tool`'s token argument) is ported | `api/tools.rs`, `inject_token` |
+| Tool choice is the engine's native tool calling; the source's free-text inference (`infer_mctrader_tool_call`, the screener routing) is not ported | the inference layer decides for engines that do not call tools natively; this estate's engine does | `api/tools.rs` |
+| The market data door authenticates against the service's REST `/auth/login`, not an MCP `login` tool — MDS's MCP surface has none | the service's own shape | `api/auth.rs`, `rest_login` |
+
 ### What must **not** change
 
 `CONTRACT.md` in full: the queue-**and**-push delivery door, the single-turn
