@@ -1,0 +1,543 @@
+//! The chat turn's tool loop, end to end: a fake engine that asks for tool
+//! calls, a fake MCP server that answers them, and the reply the loop hands
+//! back. The pieces are `shed-mcp`'s and `shed-llm`'s own tests; what this
+//! file pins is the wiring between them â€” the tools array on the wire, the
+//! executed call, the `role:"tool"` answer, and the round cap.
+
+use reqwest as _;
+use serde as _;
+use shed_characters as _;
+use shed_chat as _;
+use shed_conversation as _;
+use shed_llm as _;
+use shed_mcp as _;
+use shed_prompts as _;
+use shed_store as _;
+use shed_text as _;
+use shed_tts as _;
+use tracing as _;
+use uuid as _;
+
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+use axum::body::Body;
+use axum::http::{Request, StatusCode};
+use http_body_util::BodyExt;
+use serde_json::{json, Value};
+use shed_config::{AppConfig, EnvSource};
+use shed_http::build_router;
+use shed_http::state::{AppCore, AppState};
+use shed_models::{apply_discovered_payload, ModelCatalog};
+use tower::ServiceExt;
+
+fn base_dir() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+
+/// The engine's answers, in order; the last one repeats.
+struct FakeEngine {
+    url: String,
+    shutdown: Option<tokio::sync::oneshot::Sender<()>>,
+    requests: Arc<std::sync::Mutex<Vec<Value>>>,
+}
+
+impl FakeEngine {
+    async fn start(replies: Vec<Value>) -> Self {
+        let requests = Arc::new(std::sync::Mutex::new(Vec::<Value>::new()));
+        let app = {
+            let requests = Arc::clone(&requests);
+            let replies = Arc::new(std::sync::Mutex::new(replies));
+            axum::Router::new().route(
+                "/v1/chat/completions",
+                axum::routing::post(move |request: axum::extract::Request| {
+                    let requests = Arc::clone(&requests);
+                    let replies = Arc::clone(&replies);
+                    async move { handle_completion(request, requests, replies).await }
+                }),
+            )
+        };
+        let listener = match tokio::net::TcpListener::bind("127.0.0.1:0").await {
+            Ok(listener) => listener,
+            Err(error) => panic!("fake engine bind: {error}"),
+        };
+        let addr = match listener.local_addr() {
+            Ok(addr) => addr,
+            Err(error) => panic!("bound address: {error}"),
+        };
+        let url = format!("http://{addr}");
+        let (shutdown, stopped) = tokio::sync::oneshot::channel();
+        std::thread::spawn(move || {
+            let runtime = match tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()
+            {
+                Ok(runtime) => runtime,
+                Err(error) => panic!("fake engine runtime: {error}"),
+            };
+            runtime.block_on(async {
+                let _ = axum::serve(listener, app)
+                    .with_graceful_shutdown(async move {
+                        let _ = stopped.await;
+                    })
+                    .await;
+            });
+        });
+        Self {
+            url,
+            shutdown: Some(shutdown),
+            requests,
+        }
+    }
+
+    fn request_count(&self) -> usize {
+        self.requests
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .len()
+    }
+
+    fn request(&self, index: usize) -> Value {
+        self.requests
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)[index]
+            .clone()
+    }
+}
+
+impl Drop for FakeEngine {
+    fn drop(&mut self) {
+        if let Some(shutdown) = self.shutdown.take() {
+            let _ = shutdown.send(());
+        }
+    }
+}
+
+async fn handle_completion(
+    request: axum::extract::Request,
+    requests: Arc<std::sync::Mutex<Vec<Value>>>,
+    replies: Arc<std::sync::Mutex<Vec<Value>>>,
+) -> axum::response::Response {
+    use axum::response::IntoResponse;
+
+    let bytes = axum::body::to_bytes(request.into_body(), usize::MAX)
+        .await
+        .unwrap_or_default();
+    let payload: Value = serde_json::from_slice(&bytes).unwrap_or(Value::Null);
+    let mut queue = replies
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let reply = if queue.len() > 1 {
+        queue.remove(0)
+    } else {
+        queue.first().cloned().unwrap_or(Value::Null)
+    };
+    drop(queue);
+    requests
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .push(payload);
+    (
+        [(axum::http::header::CONTENT_TYPE, "application/json")],
+        reply.to_string(),
+    )
+        .into_response()
+}
+
+/// A fake MCP server: `initialize`, a scripted tool list, and `tools/call`
+/// answered with fixed text.
+struct FakeMcp {
+    url: String,
+    shutdown: Option<tokio::sync::oneshot::Sender<()>>,
+    calls: Arc<std::sync::Mutex<Vec<(String, Value)>>>,
+}
+
+impl FakeMcp {
+    async fn start(tools: Value, call_text: &str) -> Self {
+        let calls = Arc::new(std::sync::Mutex::new(Vec::<(String, Value)>::new()));
+        let app = {
+            let calls = Arc::clone(&calls);
+            let tools = Arc::new(tools);
+            let call_text = call_text.to_owned();
+            axum::Router::new().route(
+                "/mcp",
+                axum::routing::post(move |request: axum::extract::Request| {
+                    let calls = Arc::clone(&calls);
+                    let tools = Arc::clone(&tools);
+                    let call_text = call_text.clone();
+                    async move { handle_mcp(request, tools, call_text, calls).await }
+                }),
+            )
+        };
+        let listener = match tokio::net::TcpListener::bind("127.0.0.1:0").await {
+            Ok(listener) => listener,
+            Err(error) => panic!("fake MCP bind: {error}"),
+        };
+        let addr = match listener.local_addr() {
+            Ok(addr) => addr,
+            Err(error) => panic!("bound address: {error}"),
+        };
+        let url = format!("http://{addr}/mcp");
+        let (shutdown, stopped) = tokio::sync::oneshot::channel();
+        std::thread::spawn(move || {
+            let runtime = match tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()
+            {
+                Ok(runtime) => runtime,
+                Err(error) => panic!("fake MCP runtime: {error}"),
+            };
+            runtime.block_on(async {
+                let _ = axum::serve(listener, app)
+                    .with_graceful_shutdown(async move {
+                        let _ = stopped.await;
+                    })
+                    .await;
+            });
+        });
+        Self {
+            url,
+            shutdown: Some(shutdown),
+            calls,
+        }
+    }
+
+    fn last_call(&self) -> Option<(String, Value)> {
+        self.calls
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .last()
+            .cloned()
+    }
+}
+
+impl Drop for FakeMcp {
+    fn drop(&mut self) {
+        if let Some(shutdown) = self.shutdown.take() {
+            let _ = shutdown.send(());
+        }
+    }
+}
+
+async fn handle_mcp(
+    request: axum::extract::Request,
+    tools: Arc<Value>,
+    call_text: String,
+    calls: Arc<std::sync::Mutex<Vec<(String, Value)>>>,
+) -> axum::response::Response {
+    use axum::http::StatusCode;
+    use axum::response::IntoResponse;
+
+    let bytes = axum::body::to_bytes(request.into_body(), usize::MAX)
+        .await
+        .unwrap_or_default();
+    let payload: Value = serde_json::from_slice(&bytes).unwrap_or(Value::Null);
+    let method = payload.get("method").and_then(Value::as_str).unwrap_or("");
+    let id = payload.get("id").and_then(Value::as_i64).unwrap_or(0);
+
+    let result = match method {
+        "initialize" => json!({"protocolVersion": "2025-03-26"}),
+        "tools/list" => json!({"tools": &*tools}),
+        "tools/call" => {
+            let name = payload
+                .get("params")
+                .and_then(|params| params.get("name"))
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .to_owned();
+            let arguments = payload
+                .get("params")
+                .and_then(|params| params.get("arguments"))
+                .cloned()
+                .unwrap_or(Value::Null);
+            calls
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .push((name.clone(), arguments));
+            // McTrader's own `login` answers the password back as the token;
+            // every other tool answers the scripted text.
+            let text = if name == "login" {
+                "session-jwt".to_owned()
+            } else {
+                call_text.clone()
+            };
+            json!({"content": [{"type": "text", "text": text}]})
+        }
+        _ => return StatusCode::ACCEPTED.into_response(),
+    };
+    (
+        [(axum::http::header::CONTENT_TYPE, "application/json")],
+        json!({"jsonrpc": "2.0", "id": id, "result": result}).to_string(),
+    )
+        .into_response()
+}
+
+fn last_call(mcp: &FakeMcp) -> (String, Value) {
+    match mcp.last_call() {
+        Some(call) => call,
+        None => panic!("the MCP was called"),
+    }
+}
+
+fn tool_call_reply(name: &str, arguments: &str) -> Value {
+    json!({
+        "choices": [{
+            "message": {
+                "content": null,
+                "tool_calls": [{
+                    "id": "call_1",
+                    "type": "function",
+                    "function": {"name": name, "arguments": arguments}
+                }]
+            },
+            "finish_reason": "tool_calls"
+        }]
+    })
+}
+
+fn text_reply(text: &str) -> Value {
+    json!({
+        "choices": [{"message": {"content": text}, "finish_reason": "stop"}]
+    })
+}
+
+fn state(engine: &FakeEngine, mcp: &FakeMcp) -> AppState {
+    let storage = std::env::temp_dir().join(format!("shed-http-tools-{}", std::process::id()));
+    let source = EnvSource::from_file_values(
+        [
+            (
+                "STORAGE_ROOT".to_owned(),
+                storage.to_string_lossy().into_owned(),
+            ),
+            ("LM_ENGINE_HOST".to_owned(), engine.url.clone()),
+            ("AI_MODEL".to_owned(), "test-model".to_owned()),
+            (
+                "MCTRADER_MCP_TRANSPORT".to_owned(),
+                "streamable-http".to_owned(),
+            ),
+            ("MCTRADER_MCP_URL".to_owned(), mcp.url.clone()),
+        ]
+        .into_iter()
+        .collect(),
+    );
+    let config = match AppConfig::from_source(&source, &base_dir()) {
+        Ok(config) => config,
+        Err(error) => panic!("test config: {error}"),
+    };
+    let mut catalog = ModelCatalog::default();
+    apply_discovered_payload(
+        &mut catalog,
+        Some(&json!({"data": [{"id": "test-model"}]})),
+        "http://engine/v1/models",
+        &storage,
+        None,
+    );
+    Arc::new(AppCore::new(config, catalog))
+}
+
+async fn chat(state: AppState, body: Value, forwarded: Option<&str>) -> (StatusCode, Value) {
+    let mut builder = Request::builder()
+        .method("POST")
+        .uri("/api/chat")
+        .header("content-type", "application/json");
+    if let Some(address) = forwarded {
+        builder = builder.header("x-forwarded-for", address);
+    }
+    let request = match builder.body(Body::from(body.to_string())) {
+        Ok(request) => request,
+        Err(error) => panic!("request: {error}"),
+    };
+    let response = match build_router(state).oneshot(request).await {
+        Ok(response) => response,
+        Err(error) => panic!("router: {error}"),
+    };
+    let status = response.status();
+    let bytes = match response.into_body().collect().await {
+        Ok(collected) => collected.to_bytes(),
+        Err(error) => panic!("body: {error}"),
+    };
+    let payload = match serde_json::from_slice(&bytes) {
+        Ok(payload) => payload,
+        Err(error) => panic!("json: {error}"),
+    };
+    (status, payload)
+}
+
+#[tokio::test]
+async fn a_tool_call_is_executed_and_answered() {
+    let mcp = FakeMcp::start(
+        json!([{"name": "get_prices", "description": "Prices", "inputSchema": {"type": "object"}}]),
+        "AAPL 123.45",
+    )
+    .await;
+    let engine = FakeEngine::start(vec![
+        tool_call_reply(
+            "get_prices",
+            r#"{"symbols": ["AAPL"], "country_code": "US"}"#,
+        ),
+        text_reply("AAPL is at 123.45."),
+    ])
+    .await;
+
+    let (status, payload) = chat(state(&engine, &mcp), json!({"message": "price?"}), None).await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(payload["reply"], json!("AAPL is at 123.45."));
+    assert_eq!(engine.request_count(), 2, "the turn asked twice");
+
+    let first = engine.request(0);
+    let tools = first.get("tools").and_then(Value::as_array);
+    assert!(
+        tools.is_some_and(|tools| tools.iter().any(|tool| {
+            tool.get("function")
+                .and_then(|f| f.get("name"))
+                .and_then(Value::as_str)
+                == Some("get_prices")
+        })),
+        "the discovered tool is on offer"
+    );
+
+    let second = engine.request(1);
+    let messages = second.get("messages").and_then(Value::as_array);
+    assert!(
+        messages.is_some_and(|messages| messages.iter().any(|message| {
+            message.get("role").and_then(Value::as_str) == Some("tool")
+                && message.get("content").and_then(Value::as_str) == Some("AAPL 123.45")
+        })),
+        "the tool's answer is in the second request"
+    );
+
+    let (name, arguments) = last_call(&mcp);
+    assert_eq!(name, "get_prices");
+    assert_eq!(
+        arguments,
+        json!({"symbols": ["AAPL"], "country_code": "US"})
+    );
+}
+
+#[tokio::test]
+async fn the_loop_stops_at_the_cap_and_answers_in_text() {
+    let mcp = FakeMcp::start(
+        json!([{"name": "get_prices", "description": "Prices", "inputSchema": {"type": "object"}}]),
+        "AAPL 123.45",
+    )
+    .await;
+    // The engine asks for a tool call forever; the last request carries no
+    // tools, and the loop's final turn answers in text regardless.
+    let engine = FakeEngine::start(vec![tool_call_reply("get_prices", "{}")]).await;
+
+    let (status, payload) = chat(state(&engine, &mcp), json!({"message": "price?"}), None).await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        engine.request_count(),
+        shed_http::MAX_TOOL_ROUNDS + 1,
+        "the cap is honoured, then one final turn without tools"
+    );
+    let last = engine.request(shed_http::MAX_TOOL_ROUNDS);
+    assert!(
+        last.get("tools").is_none(),
+        "the final turn offers no tools: {last}"
+    );
+    assert!(payload["reply"].is_string());
+}
+
+#[tokio::test]
+async fn a_declared_token_argument_receives_the_cached_session_token() {
+    let mcp = FakeMcp::start(
+        json!([{
+            "name": "analyse_symbol",
+            "description": "Analysis",
+            "inputSchema": {"type": "object", "properties": {"symbol": {"type": "string"}, "token": {"type": "string"}}}
+        }]),
+        "analysis-json",
+    )
+    .await;
+    let engine = FakeEngine::start(vec![
+        tool_call_reply("analyse_symbol", r#"{"symbol": "AAPL"}"#),
+        text_reply("done"),
+    ])
+    .await;
+    let state = state(&engine, &mcp);
+
+    // Sign in through the McTrader door first: the fake MCP's `login` tool
+    // answers the password back as the token, McTrader's own behaviour.
+    let (status, payload) = post_auth(&state, "/api/mcp/auth", Some("198.51.100.7")).await;
+    assert_eq!(status, StatusCode::OK, "{payload}");
+    assert_eq!(payload["token"], json!("session-jwt"));
+
+    let (status, _) = chat(
+        state.clone(),
+        json!({"message": "analyse"}),
+        Some("198.51.100.7"),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let (_name, arguments) = last_call(&mcp);
+    assert_eq!(
+        arguments,
+        json!({"symbol": "AAPL", "token": "session-jwt"}),
+        "the tool that declares a token argument is given the caller's session token"
+    );
+}
+
+#[tokio::test]
+async fn a_caller_without_a_token_gets_no_injection() {
+    let mcp = FakeMcp::start(
+        json!([{
+            "name": "analyse_symbol",
+            "description": "Analysis",
+            "inputSchema": {"type": "object", "properties": {"symbol": {"type": "string"}, "token": {"type": "string"}}}
+        }]),
+        "analysis-json",
+    )
+    .await;
+    let engine = FakeEngine::start(vec![
+        tool_call_reply("analyse_symbol", r#"{"symbol": "AAPL"}"#),
+        text_reply("done"),
+    ])
+    .await;
+
+    let (status, _) = chat(
+        state(&engine, &mcp),
+        json!({"message": "analyse"}),
+        Some("198.51.100.9"),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let (_name, arguments) = last_call(&mcp);
+    assert_eq!(
+        arguments,
+        json!({"symbol": "AAPL"}),
+        "no token was cached for this address, so nothing is injected"
+    );
+}
+
+/// One of the two password doors, over the same router the chat uses.
+async fn post_auth(state: &AppState, uri: &str, forwarded: Option<&str>) -> (StatusCode, Value) {
+    let mut builder = Request::builder()
+        .method("POST")
+        .uri(uri)
+        .header("content-type", "application/json");
+    if let Some(address) = forwarded {
+        builder = builder.header("x-forwarded-for", address);
+    }
+    let request = match builder.body(Body::from(r#"{"password": "secret"}"#)) {
+        Ok(request) => request,
+        Err(error) => panic!("request: {error}"),
+    };
+    let response = match build_router(state.clone()).oneshot(request).await {
+        Ok(response) => response,
+        Err(error) => panic!("router: {error}"),
+    };
+    let status = response.status();
+    let bytes = match response.into_body().collect().await {
+        Ok(collected) => collected.to_bytes(),
+        Err(error) => panic!("body: {error}"),
+    };
+    let payload = match serde_json::from_slice(&bytes) {
+        Ok(payload) => payload,
+        Err(error) => panic!("json: {error}"),
+    };
+    (status, payload)
+}

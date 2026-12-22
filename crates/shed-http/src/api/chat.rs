@@ -1,15 +1,15 @@
-//! `POST /api/chat` — the browser's first working turn.
+//! `POST /api/chat` — the browser's working turn.
 //!
-//! This is the plain path through the Python reference: validate the message,
-//! resolve the selected character and model, ask the OpenAI-compatible engine,
-//! and return the reply document's text. The deferred job, persona history,
-//! tools and recovery arrive with their planned slices.
+//! Validate the message, resolve the selected character and model, run the
+//! turn through [`crate::api::tools`]'s loop — the discovered MCP tools on
+//! offer, tool calls executed and answered — and return the reply document's
+//! text. The deferred job, persona history and recovery arrive with their
+//! planned slices.
 
 use axum::body::Body;
 use axum::extract::{Request, State};
 use axum::response::Response;
 use serde_json::{json, Map, Value};
-use shed_chat::parse_model_json_content;
 use shed_prompts::language::build_language_system_prompt;
 use shed_store::resolve_client_id;
 use shed_text::text_or_empty;
@@ -20,6 +20,7 @@ use crate::request_id::RequestId;
 use crate::state::{AppCore, AppState};
 
 pub async fn chat(state: State<AppState>, id: RequestId, request: Request) -> Response<Body> {
+    let headers = request.headers().clone();
     let body = json_object(request).await;
     let message = text_or_empty(body.get("message")).trim().to_owned();
     if message.is_empty() {
@@ -37,33 +38,28 @@ pub async fn chat(state: State<AppState>, id: RequestId, request: Request) -> Re
 
     let client_id = resolve_client_id(&text_or_empty(body.get("client_id")));
     let profile = character_profile(&state, &body);
-    match complete_turn(&state, &model, &profile, &message, &body).await {
+    let client_ip = crate::api::auth::client_ip(&headers);
+    let discovered = crate::api::tools::discover_tools(&state).await;
+    let system = format!(
+        "{}\n\n{}",
+        shed_characters::profile::build_character_system_prompt(&profile),
+        build_language_system_prompt(&text_or_empty(body.get("preferred_language")))
+    );
+    match crate::api::tools::run_tool_loop(
+        &state,
+        &model,
+        &system,
+        &message,
+        &discovered,
+        client_ip.as_deref(),
+    )
+    .await
+    {
         Ok(reply) => jsonify(&chat_payload(
             &state, &client_id, &model, &profile, &reply, &body,
         )),
         Err(error) => api_error_response(&error, 500, "chat_failed", None, &id.0),
     }
-}
-
-async fn complete_turn(
-    state: &AppCore,
-    model: &str,
-    profile: &Value,
-    message: &str,
-    body: &Map<String, Value>,
-) -> Result<String, String> {
-    let payload = engine_payload(model, profile, message, body, &state.config.lm);
-    let timeout = state
-        .config
-        .lm
-        .reply_timeout_seconds
-        .and_then(|seconds| u64::try_from(seconds).ok())
-        .map(std::time::Duration::from_secs);
-    let transport = shed_llm::LmTransport::new(&state.config.lm);
-    let completion = shed_llm::call_chat_completion(&transport, &payload, timeout)
-        .await
-        .map_err(|error| error.to_string())?;
-    Ok(reply_text(&completion))
 }
 
 fn resolve_model(state: &AppCore, body: &Map<String, Value>) -> Option<String> {
@@ -92,43 +88,6 @@ fn character_profile(state: &AppCore, body: &Map<String, Value>) -> Value {
     state
         .characters
         .build_character_profile(voice, character_id)
-}
-
-fn engine_payload(
-    model: &str,
-    profile: &Value,
-    message: &str,
-    body: &Map<String, Value>,
-    engine: &shed_config::LmEngine,
-) -> Value {
-    let system = format!(
-        "{}\n\n{}",
-        shed_characters::profile::build_character_system_prompt(profile),
-        build_language_system_prompt(&text_or_empty(body.get("preferred_language")))
-    );
-    let budget = engine.num_predict.min(engine.max_generation);
-    json!({
-        "model": model,
-        "messages": [
-            {"role": "system", "content": system},
-            {"role": "user", "content": message},
-        ],
-        "max_tokens": budget,
-        "max_new_tokens": budget,
-        "temperature": 0.7,
-        "stream": false,
-        "chat_template_kwargs": {"enable_thinking": false},
-    })
-}
-
-fn reply_text(completion: &shed_llm::ChatCompletion) -> String {
-    let parsed = parse_model_json_content(&completion.content);
-    let reply = text_or_empty(parsed.get("reply"));
-    if reply.trim().is_empty() {
-        completion.content.trim().to_owned()
-    } else {
-        reply
-    }
 }
 
 fn chat_payload(

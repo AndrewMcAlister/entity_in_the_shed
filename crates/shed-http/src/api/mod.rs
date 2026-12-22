@@ -25,6 +25,9 @@ mod entity;
 mod models;
 mod picker;
 mod speak;
+mod tools;
+
+pub use tools::MAX_TOOL_ROUNDS;
 
 pub use auth::{mcp_auth, mds_auth};
 pub use chat::chat;

@@ -1,0 +1,282 @@
+//! The chat turn's tool loop: discover, offer, execute, repeat.
+//!
+//! One turn is one conversation with the engine: the discovered MCP tools go
+//! out as the request's `tools` array, and a reply that asks for tool calls
+//! is answered with `role:"tool"` messages carrying each call's result —
+//! `call_mctrader_mcp_tool` (`agent.py:2072`) on the McTrader side, the same
+//! call on the market data side — until the model replies in text. The loop
+//! is bounded: past the cap the model gets one last turn without tools, so
+//! it answers instead of asking for more.
+//!
+//! Session tokens ride along the way they do in the source: a tool whose
+//! schema declares a credential argument is given the caller's cached token
+//! for that service (`call_mctrader_mcp_tool`'s injection, `agent.py:2078`).
+
+use serde_json::{json, Value};
+use shed_config::McpConfig;
+use shed_llm::{ChatCompletion, LmTransport, ToolCall};
+use shed_mcp::McpTool;
+use shed_text::text_or_empty;
+
+use crate::state::AppCore;
+
+/// The rounds one turn may spend on tool calls before the model must answer
+/// in text. The source's own cap arrives with the 4f-2 port; three is this
+/// slice's number, recorded in `docs/PARITY.md`.
+pub const MAX_TOOL_ROUNDS: usize = 3;
+
+/// Which MCP service offers a tool.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Service {
+    McpTrader,
+    Mds,
+}
+
+impl Service {
+    fn config<'a>(&self, state: &'a AppCore) -> &'a McpConfig {
+        match self {
+            Self::McpTrader => &state.config.mcp,
+            Self::Mds => &state.config.mds_mcp,
+        }
+    }
+
+    fn label(&self) -> &'static str {
+        match self {
+            Self::McpTrader => "McTrader",
+            Self::Mds => "market data",
+        }
+    }
+}
+
+/// A discovered tool and the service that offers it.
+pub struct DiscoveredTool {
+    pub service: Service,
+    pub tool: McpTool,
+}
+
+/// The tools both configured services offer, cached per service URL. A
+/// service whose block is unconfigured or unreachable is skipped, not fatal:
+/// the turn answers without those tools, as the source's empty listing does.
+/// `login` is never offered — it is the password door's, not the model's.
+pub async fn discover_tools(state: &AppCore) -> Vec<DiscoveredTool> {
+    let mut out = Vec::new();
+    for service in [Service::McpTrader, Service::Mds] {
+        let config = service.config(state);
+        if shed_mcp::preflight(config).is_err() {
+            continue;
+        }
+        match state.mcp_tools().tools_for(config).await {
+            Ok(tools) => out.extend(
+                tools
+                    .into_iter()
+                    .filter(|tool| tool.name != "login")
+                    .map(|tool| DiscoveredTool { service, tool }),
+            ),
+            Err(error) => {
+                tracing::warn!("MCP tool listing failed for {}: {error}", service.label())
+            }
+        }
+    }
+    out
+}
+
+/// The discovered tools as the engine's `tools` array.
+pub fn openai_tools(tools: &[DiscoveredTool]) -> Value {
+    Value::Array(
+        tools
+            .iter()
+            .map(|entry| {
+                json!({
+                    "type": "function",
+                    "function": {
+                        "name": entry.tool.name,
+                        "description": entry.tool.description,
+                        "parameters": entry.tool.input_schema,
+                    },
+                })
+            })
+            .collect(),
+    )
+}
+
+/// One turn: the loop above, ending in the reply text.
+pub async fn run_tool_loop(
+    state: &AppCore,
+    model: &str,
+    system: &str,
+    user_message: &str,
+    discovered: &[DiscoveredTool],
+    client_ip: Option<&str>,
+) -> Result<String, String> {
+    let transport = LmTransport::new(&state.config.lm);
+    let timeout = state
+        .config
+        .lm
+        .reply_timeout_seconds
+        .and_then(|seconds| u64::try_from(seconds).ok())
+        .map(std::time::Duration::from_secs);
+    let tools_payload = openai_tools(discovered);
+    let has_tools = !discovered.is_empty();
+    let mut messages = vec![
+        json!({"role": "system", "content": system_guidance(system, has_tools)}),
+        json!({"role": "user", "content": user_message}),
+    ];
+
+    for _ in 0..MAX_TOOL_ROUNDS {
+        let payload = engine_payload(state, model, &messages, &tools_payload, has_tools);
+        let completion = call(&transport, &payload, timeout).await?;
+        if completion.tool_calls.is_empty() {
+            return Ok(reply_text(&completion));
+        }
+        messages.push(assistant_message(&completion));
+        for call in &completion.tool_calls {
+            let content = execute_tool_call(state, discovered, call, client_ip).await;
+            messages.push(json!({"role": "tool", "tool_call_id": call.id, "content": content}));
+        }
+    }
+    // The cap is reached: one last turn without tools, so the model answers
+    // in text instead of asking for more.
+    let payload = engine_payload(state, model, &messages, &tools_payload, false);
+    Ok(reply_text(&call(&transport, &payload, timeout).await?))
+}
+
+async fn call(
+    transport: &LmTransport,
+    payload: &Value,
+    timeout: Option<std::time::Duration>,
+) -> Result<ChatCompletion, String> {
+    shed_llm::call_chat_completion(transport, payload, timeout)
+        .await
+        .map_err(|error| error.to_string())
+}
+
+fn engine_payload(
+    state: &AppCore,
+    model: &str,
+    messages: &[Value],
+    tools: &Value,
+    allow_tools: bool,
+) -> Value {
+    let engine = &state.config.lm;
+    let budget = engine.num_predict.min(engine.max_generation);
+    let mut payload = json!({
+        "model": model,
+        "messages": messages,
+        "max_tokens": budget,
+        "max_new_tokens": budget,
+        "temperature": 0.7,
+        "stream": false,
+        "chat_template_kwargs": {"enable_thinking": false},
+    });
+    if allow_tools {
+        payload["tools"] = tools.clone();
+    }
+    payload
+}
+
+/// The source's prompt, plus one line when tools are on the table: the
+/// model has the schemas, and this is the nudge to use them.
+fn system_guidance(system: &str, has_tools: bool) -> String {
+    if !has_tools {
+        return system.to_owned();
+    }
+    format!(
+        "{system}\n\nMarket data and broker tools are available for this turn; \
+         call them instead of guessing at prices, screeners or account facts."
+    )
+}
+
+/// The assistant turn that asked for the calls, in the shape the next
+/// request must echo back.
+fn assistant_message(completion: &ChatCompletion) -> Value {
+    let calls: Vec<Value> = completion
+        .tool_calls
+        .iter()
+        .map(|call| {
+            json!({
+                "id": call.id,
+                "type": "function",
+                "function": {"name": call.name, "arguments": arguments_text(&call.arguments)},
+            })
+        })
+        .collect();
+    json!({"role": "assistant", "content": completion.content, "tool_calls": calls})
+}
+
+/// The arguments as the wire wants them: a JSON string.
+fn arguments_text(arguments: &Value) -> String {
+    match arguments {
+        Value::String(raw) => raw.clone(),
+        other => other.to_string(),
+    }
+}
+
+/// One tool call, answered with the text the model reads: the result, the
+/// tool's own error, or the failure to reach it.
+async fn execute_tool_call(
+    state: &AppCore,
+    discovered: &[DiscoveredTool],
+    call: &ToolCall,
+    client_ip: Option<&str>,
+) -> String {
+    let Some(entry) = discovered.iter().find(|entry| entry.tool.name == call.name) else {
+        return format!("Unknown tool: {}", call.name);
+    };
+    let config = entry.service.config(state);
+    let mut arguments = call.arguments.clone();
+    if let Some(token) = client_ip.and_then(|ip| state_token(state, entry.service, ip)) {
+        inject_token(&mut arguments, &entry.tool.input_schema, &token);
+    }
+    match shed_mcp::call_tool(config, &call.name, &arguments).await {
+        Ok(result) if result.is_error => {
+            if result.text.trim().is_empty() {
+                format!("The {} tool failed", call.name)
+            } else {
+                result.text
+            }
+        }
+        Ok(result) => {
+            if result.text.trim().is_empty() {
+                "(no output)".to_owned()
+            } else {
+                result.text
+            }
+        }
+        Err(error) => format!("The {} tool failed: {error}", call.name),
+    }
+}
+
+/// The caller's cached token for this service, if they signed in.
+fn state_token(state: &AppCore, service: Service, client_ip: &str) -> Option<String> {
+    match service {
+        Service::McpTrader => state.mcp_tokens().get(client_ip),
+        Service::Mds => state.mds_tokens().get(client_ip),
+    }
+}
+
+/// `call_mctrader_mcp_tool`'s injection (`agent.py:2078-2090`): a tool that
+/// declares a credential argument is given the session token, when the
+/// caller holds one.
+fn inject_token(arguments: &mut Value, schema: &Value, token: &str) {
+    let Some(properties) = schema.get("properties").and_then(Value::as_object) else {
+        return;
+    };
+    let Some(map) = arguments.as_object_mut() else {
+        return;
+    };
+    for key in shed_mcp::TOKEN_CANDIDATE_KEYS {
+        if properties.contains_key(key) && !map.contains_key(key) {
+            map.insert((*key).to_owned(), json!(token));
+        }
+    }
+}
+
+fn reply_text(completion: &ChatCompletion) -> String {
+    let parsed = shed_chat::parse_model_json_content(&completion.content);
+    let reply = text_or_empty(parsed.get("reply"));
+    if reply.trim().is_empty() {
+        completion.content.trim().to_owned()
+    } else {
+        reply
+    }
+}

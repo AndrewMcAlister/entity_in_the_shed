@@ -16,7 +16,7 @@ mod token;
 mod tools;
 
 pub use login::mcp_login;
-pub use token::NormalizedCallResult;
+pub use token::{NormalizedCallResult, TOKEN_CANDIDATE_KEYS};
 pub use tools::{call_tool, list_tools, McpTool, ToolCache};
 
 /// The two checks every session-opening call makes first: the block is

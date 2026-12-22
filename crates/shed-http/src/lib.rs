@@ -44,6 +44,10 @@ use axum::Router;
 use crate::request_id::assign_request_id;
 use crate::state::AppState;
 
+/// The chat tool loop's round cap, named so the tests that pin it read the
+/// loop's own number.
+pub const MAX_TOOL_ROUNDS: usize = crate::api::MAX_TOOL_ROUNDS;
+
 /// Build the router over the state every handler reads.
 ///
 /// The state arrives already holding the discovered catalog: `shed-http`

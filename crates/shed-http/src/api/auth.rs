@@ -116,8 +116,9 @@ fn rejected_login_token(token: &str) -> bool {
 /// `request_client_ip` (`agent.py:9213-9223`) minus the socket peer: the
 /// proxy headers are what the tunnel deployment actually carries, and a
 /// direct connection has no address to key the cache by — the token is
-/// still returned, it is just not cached.
-fn client_ip(headers: &HeaderMap) -> Option<String> {
+/// still returned, it is just not cached. `api/chat.rs` reads it to know
+/// which session token a tool call may carry.
+pub(crate) fn client_ip(headers: &HeaderMap) -> Option<String> {
     let cf = headers
         .get("cf-connecting-ip")
         .and_then(|value| value.to_str().ok());

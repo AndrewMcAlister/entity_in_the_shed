@@ -95,6 +95,9 @@ pub struct AppCore {
     /// The two password doors' session tokens, one cache per MCP service.
     mcp_tokens: IpTokenCache,
     mds_tokens: IpTokenCache,
+    /// The discovered tool lists, keyed by service URL (`MCTRADER_MCP_CACHE`
+    /// covers both services: the key is the URL, and the two differ).
+    mcp_tools: shed_mcp::ToolCache,
     /// The page and asset files the browser asks for by name.
     pub paths: PagePaths,
     /// `index.html` with its three values substituted, rendered on the first
@@ -128,9 +131,16 @@ impl AppCore {
             entity_preferences: Mutex::new(HashMap::new()),
             mcp_tokens: IpTokenCache::new(),
             mds_tokens: IpTokenCache::new(),
+            mcp_tools: shed_mcp::ToolCache::new(),
             paths,
             rendered_page: OnceLock::new(),
         }
+    }
+
+    /// The discovered tool lists (`agent.py:1911`'s cache).
+    #[must_use]
+    pub fn mcp_tools(&self) -> &shed_mcp::ToolCache {
+        &self.mcp_tools
     }
 
     /// The McTrader session cache (`MCTRADER_IP_TOKEN_CACHE`).

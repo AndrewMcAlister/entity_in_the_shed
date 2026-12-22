@@ -12,7 +12,9 @@ use serde_json::Value;
 /// Argument names a result may carry the credential under:
 /// `MCP_TOKEN_ARGUMENT_CANDIDATES` plus `result`, the order
 /// `extract_mcp_token_candidate` searches them in (`utils/mcp.py:19-25`).
-const TOKEN_CANDIDATE_KEYS: [&str; 6] = [
+/// The chat loop reads the same list to know which tool argument a session
+/// token belongs in (`call_mctrader_mcp_tool`'s injection, `agent.py:2078`).
+pub const TOKEN_CANDIDATE_KEYS: [&str; 6] = [
     "token",
     "authorization",
     "auth_token",
