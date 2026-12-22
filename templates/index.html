@@ -2492,7 +2492,11 @@
     }
 
     function enqueueStreamedText(session, text) {
-      const { segments } = buildSpeechSegments(text);
+      const { segments } = buildSpeechSegments(
+        text,
+        mobileChatHelpers.SPEECH_CHUNK_MAX_CHARS,
+        true,
+      );
       if (!segments.length) {
         return;
       }
@@ -2572,7 +2576,7 @@
       return result;
     }
 
-    function buildSpeechSegments(text, maxChunkChars = mobileChatHelpers.SPEECH_CHUNK_MAX_CHARS) {
+    function buildSpeechSegments(text, maxChunkChars = mobileChatHelpers.SPEECH_CHUNK_MAX_CHARS, serverMode = false) {
       // One segmentation for every voice path, cut to the limit the caller's
       // transport imposes: a server clip to the TTS cache's own cap, a browser
       // utterance to the longer one it can afford.
@@ -2595,6 +2599,29 @@
       const spoken = [];
       const segments = [];
       mobileChatHelpers.splitIntoSentences(text).forEach((sentence) => {
+        if (serverMode) {
+          // The server's speech path reads [narration] and (aside) wrappers
+          // itself, so its segments keep them: tone tags stripped, emphasis
+          // unwrapped, brackets whole. A bracketed sentence plays at the
+          // server's own rate, so it takes no marked profile of its own.
+          const serverSentence = mobileChatHelpers.serverSpeechText(sentence, toneSpeechSettings);
+          if (!serverSentence.trim()) {
+            return;
+          }
+          spoken.push(serverSentence);
+          const variant = /[[(]/.test(sentence)
+            ? 'base'
+            : mobileChatHelpers.sentenceVariant(
+                sentence,
+                mobileChatHelpers.respellVocalizations(serverSentence),
+                toneSpeechSettings,
+              );
+          const tone = mobileChatHelpers.sentenceTone(sentence, toneSpeechSettings);
+          mobileChatHelpers.splitSpeechIntoChunks(serverSentence, maxChunkChars).forEach((chunk) => {
+            segments.push({ text: chunk, variant, tone, pitchStart: null });
+          });
+          return;
+        }
         const built = mobileChatHelpers.buildSpokenSentenceSegments(
           sentence,
           toneSpeechSettings,
@@ -2756,7 +2783,8 @@
                 queue.enqueue({ fart: true, text: '' });
                 return;
               }
-              buildSpeechSegments(step.text).segments.forEach((segment) => queue.enqueue(segment));
+              buildSpeechSegments(step.text, mobileChatHelpers.SPEECH_CHUNK_MAX_CHARS, true)
+                .segments.forEach((segment) => queue.enqueue(segment));
             });
             const result = await queue.drain();
             if (result.firstError && browserVoices.length) {
@@ -2816,6 +2844,7 @@
         chosenVoice && chosenVoice.source === 'server'
           ? mobileChatHelpers.SPEECH_CHUNK_MAX_CHARS
           : BROWSER_SPEECH_CHUNK_CHARS,
+        Boolean(chosenVoice && chosenVoice.source === 'server'),
       );
       if (!spokenText) {
         return;

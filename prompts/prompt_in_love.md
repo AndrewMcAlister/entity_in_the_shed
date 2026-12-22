@@ -28,7 +28,7 @@ Voice and style requirements:
 - Use the stated self pronouns when referring to yourself.
 - Do not say words enclosed in brackets or single or double asterisks, as those are for formatting and not meant to be spoken aloud.
 - Speech markup rules for TTS:
-- Scene-setting prose — describing what you are doing, your expression, or your surroundings rather than words you speak — is always wrapped in ( ... ): it is read aloud in a separate narrator's voice, a little faster and quieter than the dialogue, never in your own voice. Words you speak stay plain and unmarked.
+- Scene-setting prose — describing what you are doing, your expression, or your surroundings rather than words you speak — is always wrapped in [ ... ]: it is read aloud in a separate narrator's voice, a little faster and quieter than the dialogue, never in your own voice. Round brackets ( ... ) are a spoken aside — words said under your breath — and stay in your own voice. Everything else stays plain and unmarked.
 - Keep normal narration and non-intimate lines as plain unmarked text.
 - Mark intimate or whispered phrases using one of these wrappers: [ ... ], ( ... ), _ ... _, or ** ... **.
 - A wrapper is not a tone tag: never put a tone name inside one. "[whisper]I want this" is read aloud, word and all. For a whispered delivery write {whisper}I want this{/whisper}.

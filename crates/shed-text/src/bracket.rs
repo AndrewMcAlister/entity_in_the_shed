@@ -2,25 +2,31 @@
 //!
 //! Ported from `utils/text.py:396` (`segment_text_by_brackets`) and
 //! `utils/text.py:459` (`merge_main_segments_with_punctuation`), which the
-//! speech path reads before it asks a provider for audio: square-bracket
-//! scene text is dropped, round-bracket aside text is spoken, and a bracket
-//! with no closer wraps nothing.
+//! speech path reads before it asks a provider for audio: a bracket with no
+//! closer wraps nothing. The source drops square-bracket scene text and
+//! speaks round-bracket asides at the dialogue's own rate; this clone speaks
+//! square-bracket scene-setting prose in the narrator's voice, faster and
+//! quieter, and round brackets stay verbal asides in the speaker's own voice
+//! (`docs/PARITY.md`).
 //!
 //! `spoken_text_from_segments` (`utils/text.py:532`) is not carried: it joins
 //! every spoken segment into one string because the source speaks them all at
-//! the same rate, and this clone reads a round-bracket aside faster than the
-//! dialogue around it (`docs/PARITY.md`), so the segments are synthesised
-//! apart and concatenated as audio.
+//! the same rate, and this clone reads the narration at its own rate and in
+//! its own voice, so the segments are synthesised apart and concatenated as
+//! audio.
 
-/// What a bracketed run of text is, which decides whether it is spoken and at
-/// what rate: the source's `"main"`/`"scene"`/`"aside"` strings.
+/// What a bracketed run of text is, which decides who speaks it and at what
+/// rate: the source's `"main"`/`"scene"`/`"aside"` strings, with the clone's
+/// rule that scene text is spoken in the narrator's voice rather than dropped.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SegmentKind {
     /// Ordinary dialogue text.
     Main,
-    /// The content of `[square brackets]`, a scene description: not spoken.
-    Scene,
-    /// The content of `(round brackets)`, a footnote/aside: spoken.
+    /// The content of `[square brackets]`, scene-setting prose: spoken in the
+    /// narrator's voice, faster and quieter than the dialogue.
+    Narration,
+    /// The content of `(round brackets)`, a verbal aside: spoken in the
+    /// speaker's own voice, as part of the dialogue.
     Aside,
 }
 
@@ -49,7 +55,7 @@ impl Segment {
 /// The opener a character is, with its closer and what a run it wraps is.
 fn opener(ch: char) -> Option<(char, SegmentKind)> {
     match ch {
-        '[' => Some((']', SegmentKind::Scene)),
+        '[' => Some((']', SegmentKind::Narration)),
         '(' => Some((')', SegmentKind::Aside)),
         _ => None,
     }
@@ -116,15 +122,14 @@ pub fn segment_text_by_brackets(text: &str) -> Vec<Segment> {
 ///   raw segments: [main "He was born ", aside "in London", main "."]
 ///   merged: [main "He was born ", aside "in London."]
 ///
-/// and "He was born [in London]." loses the scene, its punctuation still
-/// spoken:
-///   raw segments: [main "He was born ", scene "in London", main "."]
-///   merged: [main "He was born."]
+/// and "He was born [in London]." keeps the narration, its punctuation with
+/// it:
+///   raw segments: [main "He was born ", narration "in London", main "."]
+///   merged: [main "He was born ", narration "in London."]
 ///
 /// The goal is to attach punctuation that follows brackets back to the
-/// previous segment: a scene's own punctuation goes back to the words before
-/// it, because the scene is not spoken, and an aside keeps its own, because a
-/// request of a bare mark would only be silence.
+/// segment that speaks it: a wrapper that is spoken keeps its own mark,
+/// because a request of a bare mark would only be silence.
 #[must_use]
 pub fn merge_main_segments_with_punctuation(segments: &[Segment]) -> Vec<Segment> {
     let mut merged: Vec<Segment> = Vec::new();
@@ -153,21 +158,11 @@ pub fn merge_main_segments_with_punctuation(segments: &[Segment]) -> Vec<Segment
         {
             let punctuation = segments[next + 1].text.trim();
             if starts_with_punctuation(punctuation) {
-                if segments[next].kind == SegmentKind::Scene {
-                    // For scene: skip the scene, attach punctuation to the
-                    // previous main block.
-                    if let Some(last) = main_texts.last_mut() {
-                        *last = format!("{}{}", last.trim_end(), punctuation);
-                    }
-                    merged.push(Segment::main(main_texts.concat()));
-                    index = next + 2;
-                    continue;
-                }
-                // For aside: attach punctuation to the aside, after the main
-                // block that comes before it.
+                // The wrapper is spoken, so its punctuation is spoken with it:
+                // after the main block that comes before it.
                 merged.push(Segment::main(main_texts.concat()));
                 merged.push(Segment::new(
-                    SegmentKind::Aside,
+                    segments[next].kind,
                     format!("{}{}", segments[next].text.trim_end(), punctuation),
                 ));
                 index = next + 2;
@@ -219,7 +214,7 @@ mod tests {
             kinds(&segment_text_by_brackets("He was born [in London].")),
             [
                 (SegmentKind::Main, "He was born "),
-                (SegmentKind::Scene, "in London"),
+                (SegmentKind::Narration, "in London"),
                 (SegmentKind::Main, "."),
             ]
         );
@@ -297,15 +292,19 @@ mod tests {
     }
 
     #[test]
-    fn punctuation_after_a_scene_goes_back_to_the_words_before_it() {
-        // A scene is not spoken, so its own full stop would go unspoken with it.
+    fn punctuation_after_a_narration_run_stays_with_the_narration() {
+        // The narration is spoken, in the narrator's voice, so its full stop
+        // is spoken with it.
         assert_eq!(
             kinds(&merge_main_segments_with_punctuation(&[
                 Segment::main("He was born "),
-                Segment::new(SegmentKind::Scene, "in London"),
+                Segment::new(SegmentKind::Narration, "in London"),
                 Segment::main("."),
             ])),
-            [(SegmentKind::Main, "He was born.")]
+            [
+                (SegmentKind::Main, "He was born "),
+                (SegmentKind::Narration, "in London."),
+            ]
         );
     }
 

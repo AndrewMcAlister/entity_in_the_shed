@@ -1799,6 +1799,40 @@
     });
   }
 
+  function serverSpeechText(text, knownTones) {
+    // The text for the server's speech path: tone tags go (the tone travels
+    // beside the text), emphasis wrappers unwrap to their words, and the
+    // [narration] and (aside) wrappers stay whole -- the server reads those
+    // brackets itself, and the emphasis pass would strip them before it ever
+    // saw them. stripSpeechMarkers is untouched: the browser path still hears
+    // a wrapper as a beat inside the sentence's own clip.
+    let source = String(text || '').replace(TONE_TAG_PATTERN, '');
+    // A bare tone name at the head of the sentence is the same command as a
+    // tag with no delimiters: it goes, and sentenceTone reads it as the tone.
+    const bare = leadingBareTone(source, knownTones);
+    if (bare) {
+      source = source.slice(bare.end).replace(/^\s+/, '');
+    }
+    if (!source) {
+      return '';
+    }
+    return source.replace(SPEECH_EMPHASIS_PATTERN, (match, marker, spaces, offset) => {
+      if (markerToneName(marker, knownTones)) {
+        // The tag names a delivery and no word, in a wrapper's clothes.
+        const before = offset ? source.charAt(offset - 1) : '';
+        return before && /\s/.test(before) ? '' : spaces;
+      }
+      if (marker.startsWith('[') || marker.startsWith('(')) {
+        // Narration and verbal aside: the server reads these brackets.
+        return match;
+      }
+      const words = markerWords(marker);
+      return needsEmphasisBeat(source, offset + marker.length)
+        ? `${words}${SPEECH_EMPHASIS_BEAT}`
+        : `${words}${spaces}`;
+    });
+  }
+
   function respellVocalizationToken(token) {
     // One token of hum letters as the voices should say it. Every hum spelling
     // the entity writes -- "mmm", "mmmh", "mmmnh", "mmmm", "hmm" -- reduces to
@@ -2798,6 +2832,7 @@
     splitSpeechIntoChunks,
     splitIntoSentences,
     stripSpeechMarkers,
+    serverSpeechText,
     respellVocalizations,
     VOCALIZATION_HUM,
     VOCALIZATION_AHH,

@@ -21,15 +21,15 @@ const TONES: [(&str, f64, f64, f64); 7] = [
     ("soothing", 0.9, -8.0, 0.8),
 ];
 
-/// The rate a round-bracket aside is read at, relative to the dialogue around
-/// it: scene-setting prose in `(brackets)` is read a quarter faster than
-/// normal speech.
-pub const ASIDE_RATE_MULTIPLIER: f64 = 1.25;
-
-/// The volume a round-bracket aside is read at, relative to the dialogue
-/// around it: scene-setting prose in `(brackets)` is at least 30% quieter
+/// The rate square-bracket narration is read at, relative to the dialogue
+/// around it: scene-setting prose in `[brackets]` is read a quarter faster
 /// than normal speech.
-pub const ASIDE_VOLUME_MULTIPLIER: f64 = 0.7;
+pub const NARRATION_RATE_MULTIPLIER: f64 = 1.25;
+
+/// The volume square-bracket narration is read at, relative to the dialogue
+/// around it: scene-setting prose in `[brackets]` is at least 30% quieter
+/// than normal speech.
+pub const NARRATION_VOLUME_MULTIPLIER: f64 = 0.7;
 
 /// The voice scene-setting prose is read in: a different female voice from
 /// the character's, a plain English one without a strong accent. The user
@@ -54,11 +54,12 @@ pub struct SpokenSegment {
 
 /// The text a reply actually says, as the requests that say it.
 ///
-/// Square-bracket scene text is dropped and the rest is spoken in order; a
-/// round-bracket aside is read at [`ASIDE_RATE_MULTIPLIER`] the rate and
-/// [`ASIDE_VOLUME_MULTIPLIER`] the volume of the dialogue around it, in
-/// [`NARRATOR_VOICE`] rather than the selected voice. Whitespace-only runs
-/// are skipped: a provider asked for nothing returns nothing.
+/// Square-bracket narration is read at [`NARRATION_RATE_MULTIPLIER`] the rate
+/// and [`NARRATION_VOLUME_MULTIPLIER`] the volume of the dialogue around it,
+/// in [`NARRATOR_VOICE`] rather than the selected voice; round-bracket verbal
+/// asides and plain dialogue are spoken in the selected voice at the
+/// request's own delivery. Whitespace-only runs are skipped: a provider asked
+/// for nothing returns nothing.
 #[must_use]
 pub fn spoken_segments(
     text: &str,
@@ -72,30 +73,23 @@ pub fn spoken_segments(
     merged
         .iter()
         .filter_map(|segment| {
-            if segment.kind == shed_text::SegmentKind::Scene {
-                // Scene text describes the setting; it is never spoken.
-                return None;
-            }
             let text = segment.text.trim();
             if text.is_empty() {
                 return None;
             }
-            let rate = if segment.kind == shed_text::SegmentKind::Aside {
-                clamp(rate * ASIDE_RATE_MULTIPLIER, 0.6, 1.4, rate)
+            let narrated = segment.kind == shed_text::SegmentKind::Narration;
+            let rate = if narrated {
+                clamp(rate * NARRATION_RATE_MULTIPLIER, 0.6, 1.4, rate)
             } else {
                 rate
             };
-            let volume = if segment.kind == shed_text::SegmentKind::Aside {
+            let volume = if narrated {
                 let base = volume.unwrap_or(1.0);
-                Some(clamp(base * ASIDE_VOLUME_MULTIPLIER, 0.2, 1.0, base))
+                Some(clamp(base * NARRATION_VOLUME_MULTIPLIER, 0.2, 1.0, base))
             } else {
                 volume
             };
-            let segment_voice = if segment.kind == shed_text::SegmentKind::Aside {
-                NARRATOR_VOICE
-            } else {
-                voice
-            };
+            let segment_voice = if narrated { NARRATOR_VOICE } else { voice };
             Some(SpokenSegment {
                 text: text.to_owned(),
                 voice: segment_voice.to_owned(),
@@ -169,9 +163,9 @@ mod tests {
     const TEST_VOICE: &str = "en-US-AriaNeural";
 
     #[test]
-    fn an_aside_is_read_a_quarter_faster_and_thirty_percent_quieter() {
+    fn narration_is_read_a_quarter_faster_and_thirty_percent_quieter() {
         let segments = spoken_segments(
-            "Hello (leans back with a knowing smile) there.",
+            "Hello [leans back with a knowing smile] there.",
             TEST_VOICE,
             1.0,
             72.0,
@@ -206,55 +200,76 @@ mod tests {
     }
 
     #[test]
-    fn the_aside_is_read_in_the_narrator_voice_and_the_dialogue_in_the_selected_one() {
-        // The user's rule: scene-setting prose is a different female voice,
-        // a plain English one; the dialogue keeps the character's.
-        let segments = spoken_segments("Hello (aside) there.", TEST_VOICE, 1.0, 72.0, None);
+    fn the_narration_is_read_in_the_narrator_voice_and_the_rest_in_the_selected_one() {
+        // The user's rule: scene-setting prose in [brackets] is a different
+        // female voice, a plain English one; a round bracket is a verbal aside
+        // and stays in the character's own voice.
+        let segments = spoken_segments(
+            "Hello [narration] (aside) there.",
+            TEST_VOICE,
+            1.0,
+            72.0,
+            None,
+        );
         assert_eq!(segments[0].voice, TEST_VOICE);
         assert_eq!(segments[1].voice, NARRATOR_VOICE);
         assert_eq!(segments[2].voice, TEST_VOICE);
+        assert_eq!(segments[3].voice, TEST_VOICE);
         assert_eq!(NARRATOR_VOICE, "en-GB-LibbyNeural");
+        // The verbal aside keeps the request's own delivery.
+        assert_eq!(segments[2].rate, 1.0);
+        assert_eq!(segments[2].volume, None);
     }
 
     #[test]
-    fn the_aside_volume_lays_on_top_of_the_requests_own() {
+    fn the_narration_volume_lays_on_top_of_the_requests_own() {
         // A tone that already softened the reply (alluring's 0.8) softens the
-        // aside again: 0.8 * 0.7 = 0.56.
-        let segments = spoken_segments("Hello (aside) there.", TEST_VOICE, 1.0, 72.0, Some(0.8));
-        let aside = segments
+        // narration again: 0.8 * 0.7 = 0.56.
+        let segments =
+            spoken_segments("Hello [narration] there.", TEST_VOICE, 1.0, 72.0, Some(0.8));
+        let narration = segments
             .iter()
-            .find(|segment| segment.text == "aside")
+            .find(|segment| segment.text == "narration")
             .map_or(f64::NAN, |segment| segment.volume.unwrap_or(f64::NAN));
-        assert!((aside - 0.56).abs() < 1e-9);
+        assert!((narration - 0.56).abs() < 1e-9);
         // The dialogue around it keeps the request's own volume.
         let main = &segments[0];
         assert_eq!(main.volume, Some(0.8));
     }
 
     #[test]
-    fn scene_text_is_dropped_and_its_punctuation_goes_back_to_the_words() {
+    fn the_narration_keeps_its_punctuation() {
         let segments = spoken_segments("He was born [in London].", TEST_VOICE, 1.0, 72.0, None);
         assert_eq!(
             segments,
-            [SpokenSegment {
-                text: "He was born.".to_owned(),
-                voice: TEST_VOICE.to_owned(),
-                rate: 1.0,
-                pitch: 72.0,
-                volume: None,
-            }]
+            [
+                SpokenSegment {
+                    text: "He was born".to_owned(),
+                    voice: TEST_VOICE.to_owned(),
+                    rate: 1.0,
+                    pitch: 72.0,
+                    volume: None,
+                },
+                SpokenSegment {
+                    text: "in London.".to_owned(),
+                    voice: NARRATOR_VOICE.to_owned(),
+                    rate: 1.25,
+                    pitch: 72.0,
+                    volume: Some(0.7),
+                },
+            ]
         );
     }
 
     #[test]
-    fn the_aside_rate_stays_inside_the_request_rate_window() {
-        // A request already at the window's top cannot push an aside past it.
-        let segments = spoken_segments("Hello (aside) there.", TEST_VOICE, 1.4, 72.0, None);
-        let aside = segments
+    fn the_narration_rate_stays_inside_the_request_rate_window() {
+        // A request already at the window's top cannot push narration past it.
+        let segments = spoken_segments("Hello [narration] there.", TEST_VOICE, 1.4, 72.0, None);
+        let narration = segments
             .iter()
-            .find(|segment| segment.text == "aside")
+            .find(|segment| segment.text == "narration")
             .map_or(f64::NAN, |segment| segment.rate);
-        assert!((aside - 1.4).abs() < f64::EPSILON);
+        assert!((narration - 1.4).abs() < f64::EPSILON);
     }
 
     #[test]
