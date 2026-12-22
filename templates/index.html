@@ -18,7 +18,7 @@
         <button id="infoIcon" type="button" class="info-icon" aria-label="About AI memory storage">
           <img src="/styles/information_info_1565.webp" width="22" height="22" alt="" aria-hidden="true">
           <span class="info-tooltip" role="tooltip">What is said and typed is stored locally as an AI 'memory' so don't say anything that would embarrass your mother.  
-            Also this runs on a GTek NUC box with a Ryzan 7, 64GB DDR5, RTX-5070TI 16Gb. 
+            Also this runs on a GTek NUC box with a Ryzan 7, 64GB DDR5. 
              Models have been tuned but still larger models are slow, 9B gives a good response.
           </span>
         </button>
@@ -3635,7 +3635,7 @@
         const webSuffix = payload.web_used ? ` using ${formatWebUsage(payload.web_tools || []).toLowerCase()}.` : '.';
         const characterLabel = payload.character && payload.character.name ? `${payload.character.name} replied` : 'Reply received';
         const modelSuffix = payload.model ? ` from ${formatModelName(payload.model)}` : '';
-        const replyStatus = `${characterLabel}${modelSuffix} in ${formatDeliveryStyle(returnedDeliveryStyle)} mode${webSuffix}`;
+        const replyStatus = `${characterLabel}${modelSuffix} using ${formatDeliveryStyle(returnedDeliveryStyle)} mode${webSuffix}`;
         setStatus(replyStatus);
         // Respect spooky laughs toggle when in spooky mode
         const laughUrl = (normalizeDeliveryStyle(returnedDeliveryStyle) === 'spooky' && !getSpookyLaughsEnabled()) ? null : payload.reply_laugh_url;

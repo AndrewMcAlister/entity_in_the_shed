@@ -69,9 +69,16 @@ body {
   color: rgba(248, 250, 252, 0.8);
 }
 
+/* The model row is a block-level flex container so it spans the hero's full
+   width and its items are centred inside it. As an inline-flex box its width
+   was shrink-to-fit; on a phone the select's automatic minimum size (the widest
+   option, on one nowrap line) pushed the row past the hero, and an overflowing
+   inline box falls back to start-alignment, so the whole row was cut off by
+   the .shell's clipped right edge. */
 .meta {
   margin-top: 14px;
-  display: inline-flex;
+  display: flex;
+  width: 100%;
   gap: 10px;
   flex-wrap: wrap;
   font-size: 0.88rem;
@@ -92,7 +99,10 @@ body {
   font-family: inherit;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
   transition: border-color 150ms ease;
-  max-width: 90%;
+  /* min-width: 0 lets the pill shrink below the widest option; without it the
+     flex item's automatic minimum size holds the row open past the viewport. */
+  min-width: 0;
+  max-width: 100%;
   text-overflow: ellipsis;
   overflow: hidden;
   white-space: nowrap;
@@ -498,6 +508,24 @@ button:active {
 }
 
 @media (max-width: 640px) {
+  /* One row on a phone: the select gives up its width to the info icon beside
+     it, so both stay inside the hero's padding and centred on the screen. */
+  .meta {
+    position: relative;
+  }
+
+  .meta .hero-model-select {
+    flex: 1 1 0;
+  }
+
+  /* The icon ends up at the end of that row, so a tooltip centred on the icon
+     ran off the shell's clipped right edge. With the icon unpositioned the
+     tooltip is placed against the full-width row instead, which keeps it
+     centred on the screen. */
+  .meta .info-icon {
+    position: static;
+  }
+
   .input-row {
     grid-template-columns: 1fr;
   }
