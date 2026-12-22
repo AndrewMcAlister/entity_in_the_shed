@@ -57,6 +57,11 @@ pub struct AppConfig {
     /// The market data service's MCP block (`MDS_MCP_*`): a second MCP
     /// service with its own endpoint and its own login password.
     pub mds_mcp: McpConfig,
+    /// `MDS_BASE_URL`: where the market data service's REST API listens —
+    /// its `/auth/login` is the market data door's password check, because
+    /// MDS's MCP surface has no login tool. Mirrors the McTrader block's
+    /// `MCTRADER_BASE_URL`.
+    pub mds_base_url: String,
     pub host: String,
     pub port: u16,
     /// `OPENAI_API_KEY` (`agent.py:458`): non-blank is the only thing
@@ -106,6 +111,10 @@ impl AppConfig {
             lm_studio: LmStudio::from_source(src),
             mcp: McpConfig::from_source(src)?,
             mds_mcp: McpConfig::mds_from_source(src)?,
+            mds_base_url: getenv_str(src, "MDS_BASE_URL", "http://127.0.0.1:8003")
+                .trim()
+                .trim_end_matches('/')
+                .to_owned(),
             host: getenv_str(src, "APP_HOST", "0.0.0.0").trim().to_owned(),
             port: parse_port(src)?,
             openai_api_key: getenv_str(src, "OPENAI_API_KEY", "").trim().to_owned(),
@@ -564,6 +573,7 @@ mod tests {
             ("MCTRADER_MCP_TRANSPORT", "streamable-http".to_owned()),
             ("MDS_MCP_URL", "http://127.0.0.1:8101/mcp".to_owned()),
             ("MDS_MCP_TRANSPORT", "streamable-http".to_owned()),
+            ("MDS_BASE_URL", " http://127.0.0.1:8101/ ".to_owned()),
             ("APP_HOST", " 127.0.0.1 ".to_owned()),
             ("APP_PORT", "5199".to_owned()),
             ("OPENAI_API_KEY", "  sk-test  ".to_owned()),
@@ -601,6 +611,10 @@ mod tests {
         assert!(config.mcp.validate().is_ok());
         assert!(config.mds_mcp.validate().is_ok());
         assert_eq!(config.mds_mcp.url, "http://127.0.0.1:8101/mcp");
+        assert_eq!(
+            config.mds_base_url, "http://127.0.0.1:8101",
+            "the REST base is trimmed and carries no trailing slash"
+        );
         assert_eq!(config.host, "127.0.0.1");
         assert_eq!(config.port, 5199);
         assert_eq!(config.openai_api_key, "sk-test");

@@ -1,5 +1,6 @@
 //! The browser's proactive switch and its empty delivery queue.
 
+use reqwest as _;
 use serde as _;
 use shed_characters as _;
 use shed_chat as _;

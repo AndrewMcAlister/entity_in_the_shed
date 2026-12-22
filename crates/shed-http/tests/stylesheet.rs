@@ -20,6 +20,7 @@
 //! binary on its own uses.
 use axum as _;
 use http_body_util as _;
+use reqwest as _;
 use serde as _;
 use serde_json as _;
 use shed_characters as _;

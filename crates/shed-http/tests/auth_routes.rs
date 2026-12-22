@@ -4,6 +4,7 @@
 //! the envelope, the status each failure wears, and that a successful login
 //! answers with the token the browser stores.
 
+use reqwest as _;
 use serde as _;
 use shed_characters as _;
 use shed_chat as _;
@@ -90,22 +91,10 @@ async fn an_empty_password_is_a_400_on_both_doors() {
 }
 
 #[tokio::test]
-async fn an_unconfigured_block_fails_with_its_own_names() {
-    // Each door names the keys of its own block: an operator told to fill in
-    // MCTRADER_MCP_URL has not been sent to the market data service's knobs.
-    let (status, payload) = send(state(&[]), "/api/mds/auth", json!({"password": "x"})).await;
+async fn the_mctrader_door_names_its_own_block_when_unconfigured() {
+    let (status, payload) = send(state(&[]), "/api/mcp/auth", json!({"password": "x"})).await;
     assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
     assert_eq!(payload["code"], json!("mcp_auth_failed"));
-    assert!(
-        payload["error"]
-            .as_str()
-            .unwrap_or("")
-            .contains("MDS_MCP_COMMAND"),
-        "{}",
-        payload["error"]
-    );
-
-    let (_, payload) = send(state(&[]), "/api/mcp/auth", json!({"password": "x"})).await;
     assert!(
         payload["error"]
             .as_str()
@@ -117,39 +106,86 @@ async fn an_unconfigured_block_fails_with_its_own_names() {
 }
 
 #[tokio::test]
-async fn a_successful_login_answers_with_the_token() {
-    let server = FakeMcp::start("jwt-from-fake").await;
+async fn the_mds_door_logs_in_through_rest_and_answers_with_the_token() {
+    let service = FakeMds::start(FakeMdsBehaviour::Password("secret", "mds-bearer")).await;
     let (status, payload) = send(
-        state(&[
-            ("MDS_MCP_TRANSPORT", "streamable-http"),
-            ("MDS_MCP_URL", &server.url),
-        ]),
+        state(&[("MDS_BASE_URL", &service.url)]),
         "/api/mds/auth",
         json!({"password": "secret"}),
     )
     .await;
     assert_eq!(status, StatusCode::OK);
-    assert_eq!(payload, json!({"ok": true, "token": "jwt-from-fake"}));
+    assert_eq!(payload, json!({"ok": true, "token": "mds-bearer"}));
+    service.verify_login("secret");
 }
 
-/// A fake streamable-http MCP server: `initialize` answers with a session
-/// header, the notification is accepted, and `tools/call` returns a text
-/// token. JSON responses only — the SSE reading is `shed-mcp`'s.
-struct FakeMcp {
+#[tokio::test]
+async fn a_wrong_mds_password_is_a_401() {
+    let service = FakeMds::start(FakeMdsBehaviour::Password("secret", "mds-bearer")).await;
+    let (status, payload) = send(
+        state(&[("MDS_BASE_URL", &service.url)]),
+        "/api/mds/auth",
+        json!({"password": "wrong"}),
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+    assert_eq!(payload["code"], json!("mcp_auth_failed"));
+    assert_eq!(payload["error"], json!("Invalid password"));
+}
+
+#[tokio::test]
+async fn an_unconfigured_mds_password_says_so() {
+    // The service's own 503 passes through: the operator is told which knob
+    // is missing, not handed a bare "invalid password".
+    let service = FakeMds::start(FakeMdsBehaviour::Unconfigured).await;
+    let (status, payload) = send(
+        state(&[("MDS_BASE_URL", &service.url)]),
+        "/api/mds/auth",
+        json!({"password": "anything"}),
+    )
+    .await;
+    assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
+    assert_eq!(payload["code"], json!("mds_password_not_configured"));
+    assert!(
+        payload["error"]
+            .as_str()
+            .unwrap_or("")
+            .contains("password-not-configured"),
+        "{}",
+        payload["error"]
+    );
+}
+
+/// A fake MDS REST API: `POST /auth/login` answers the way the service's
+/// `auth.rs` does — a token, a 401, or the unconfigured 503.
+struct FakeMds {
     url: String,
     shutdown: Option<tokio::sync::oneshot::Sender<()>>,
+    seen_password: std::sync::Arc<std::sync::Mutex<Option<String>>>,
 }
 
-impl FakeMcp {
-    async fn start(token: &str) -> Self {
-        let payload = token.to_owned();
-        let app = axum::Router::new().route(
-            "/mcp",
-            axum::routing::post(move |request: axum::extract::Request| {
-                let payload = payload.clone();
-                async move { handle(request, &payload).await }
-            }),
-        );
+#[derive(Clone)]
+enum FakeMdsBehaviour {
+    /// The service's password and the token it issues for it.
+    Password(&'static str, &'static str),
+    /// `MMDS_PASSWORD` unset: the service's 503.
+    Unconfigured,
+}
+
+impl FakeMds {
+    async fn start(behaviour: FakeMdsBehaviour) -> Self {
+        let seen_password = std::sync::Arc::new(std::sync::Mutex::new(None::<String>));
+        let app = {
+            let seen_password = std::sync::Arc::clone(&seen_password);
+            axum::Router::new().route(
+                "/auth/login",
+                axum::routing::post(move |request: axum::extract::Request| {
+                    let seen_password = std::sync::Arc::clone(&seen_password);
+                    let behaviour = behaviour.clone();
+                    async move { handle_login(request, &behaviour, seen_password).await }
+                }),
+            )
+        };
         let listener = match tokio::net::TcpListener::bind("127.0.0.1:0").await {
             Ok(listener) => listener,
             Err(error) => panic!("fake server bind: {error}"),
@@ -158,7 +194,7 @@ impl FakeMcp {
             Ok(addr) => addr,
             Err(error) => panic!("bound address: {error}"),
         };
-        let url = format!("http://{addr}/mcp");
+        let url = format!("http://{addr}");
         let (shutdown, stopped) = tokio::sync::oneshot::channel();
         std::thread::spawn(move || {
             let runtime = match tokio::runtime::Builder::new_current_thread()
@@ -179,11 +215,23 @@ impl FakeMcp {
         Self {
             url,
             shutdown: Some(shutdown),
+            seen_password,
         }
+    }
+
+    fn verify_login(&self, password: &str) {
+        assert_eq!(
+            self.seen_password
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .as_deref(),
+            Some(password),
+            "the door must send the browser's password to the service"
+        );
     }
 }
 
-impl Drop for FakeMcp {
+impl Drop for FakeMds {
     fn drop(&mut self) {
         if let Some(shutdown) = self.shutdown.take() {
             let _ = shutdown.send(());
@@ -191,35 +239,43 @@ impl Drop for FakeMcp {
     }
 }
 
-async fn handle(request: axum::extract::Request, token: &str) -> axum::response::Response {
-    use axum::http::{header, StatusCode};
+async fn handle_login(
+    request: axum::extract::Request,
+    behaviour: &FakeMdsBehaviour,
+    seen_password: std::sync::Arc<std::sync::Mutex<Option<String>>>,
+) -> axum::response::Response {
+    use axum::http::StatusCode;
     use axum::response::IntoResponse;
 
     let bytes = axum::body::to_bytes(request.into_body(), usize::MAX)
         .await
         .unwrap_or_default();
-    let request_payload: Value = serde_json::from_slice(&bytes).unwrap_or(Value::Null);
-    let method = request_payload
-        .get("method")
+    let payload: Value = serde_json::from_slice(&bytes).unwrap_or(Value::Null);
+    let password = payload
+        .get("password")
         .and_then(Value::as_str)
-        .unwrap_or("");
-    let id = request_payload
-        .get("id")
-        .and_then(Value::as_i64)
-        .unwrap_or(0);
+        .unwrap_or_default();
+    *seen_password
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(password.to_owned());
 
-    let result = match method {
-        "initialize" => json!({"protocolVersion": "2025-03-26"}),
-        "tools/call" => json!({"content": [{"type": "text", "text": token}]}),
-        _ => return StatusCode::ACCEPTED.into_response(),
-    };
-    let body = json!({"jsonrpc": "2.0", "id": id, "result": result}).to_string();
-    let mut response = ([(header::CONTENT_TYPE, "application/json")], body).into_response();
-    if method == "initialize" {
-        response.headers_mut().insert(
-            header::HeaderName::from_static("mcp-session-id"),
-            header::HeaderValue::from_static("fake-session"),
-        );
+    match behaviour {
+        FakeMdsBehaviour::Password(expected, token) if password == *expected => (
+            [(axum::http::header::CONTENT_TYPE, "application/json")],
+            json!({"token": token, "token_type": "bearer", "expires_in": 43200}).to_string(),
+        )
+            .into_response(),
+        FakeMdsBehaviour::Password(_, _) => (
+            StatusCode::UNAUTHORIZED,
+            [(axum::http::header::CONTENT_TYPE, "application/json")],
+            json!({"error": "invalid-password", "detail": "no match"}).to_string(),
+        )
+            .into_response(),
+        FakeMdsBehaviour::Unconfigured => (
+            StatusCode::SERVICE_UNAVAILABLE,
+            [(axum::http::header::CONTENT_TYPE, "application/json")],
+            json!({"error": "password-not-configured"}).to_string(),
+        )
+            .into_response(),
     }
-    response
 }

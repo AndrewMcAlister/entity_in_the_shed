@@ -18,6 +18,7 @@
 //! The test binary links these crates through the library but names none of
 //! them itself; the workspace's `unused_crate_dependencies` lint judges the
 //! binary on its own uses.
+use reqwest as _;
 use serde as _;
 use serde_json as _;
 use shed_characters as _;

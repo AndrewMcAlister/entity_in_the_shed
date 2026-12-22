@@ -1,5 +1,6 @@
 //! The first validation rules of `POST /api/chat`.
 
+use reqwest as _;
 use serde as _;
 use shed_characters as _;
 use shed_chat as _;

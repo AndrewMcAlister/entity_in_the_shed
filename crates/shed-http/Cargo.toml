@@ -5,6 +5,8 @@ edition.workspace = true
 
 [dependencies]
 axum = { workspace = true }
+# api/auth.rs: the market data door's REST login (MDS's MCP has no login tool).
+reqwest = { workspace = true }
 serde = { workspace = true } # api/mod.rs: `#[derive(Deserialize)]` for the query args
 serde_json = { workspace = true }
 shed-characters = { path = "../shed-characters" }
