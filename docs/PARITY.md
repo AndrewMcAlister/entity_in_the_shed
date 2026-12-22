@@ -130,7 +130,7 @@ every other frozen byte.
 | Difference | Why | Evidence |
 |---|---|---|
 | The `{alluring}` tone reads at rate 0.95, pitch −20 Hz, volume 0.8, where the source's table reads 0.9 / −16 Hz / 0.85 (`agent.py:622-630`) | the user set the clone's numbers directly: a little slower, a deeper drop, softer. The source's table and the frozen client's `toneSpeechSettings` mirror keep the source's numbers | `settings.rs`, `TONES` |
-| Round-bracket asides are synthesised at 1.25× the request rate; the source speaks every bracket segment at the same rate (`agent.py:3777-3786`) | the user's rule: scene-setting prose in `(brackets)` is read about 25% faster than normal speech. The source's "every segment is spoken at the same rate" comment predates the rule, and its `spoken_text_from_segments` join is not carried because the segments now differ. The scene-drop the segmentation carries is parity, not divergence | `settings.rs` `spoken_segments`, `edge/synthesis.rs` `synthesize_edge_spoken`, `shed-text` `bracket.rs` |
+| Round-bracket asides are synthesised at 1.25× the request rate and 0.7× its volume; the source speaks every bracket segment at the same rate and volume (`agent.py:3777-3786`) | the user's rules: scene-setting prose in `(brackets)` is read about 25% faster and at least 30% quieter than normal speech. The source's "every segment is spoken at the same rate" comment predates the rules, and its `spoken_text_from_segments` join is not carried because the segments now differ. The scene-drop the segmentation carries is parity, not divergence | `settings.rs` `spoken_segments`, `edge/synthesis.rs` `synthesize_edge_spoken`, `shed-text` `bracket.rs` |
 
 ### What must **not** change
 

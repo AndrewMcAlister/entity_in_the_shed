@@ -26,6 +26,11 @@ const TONES: [(&str, f64, f64, f64); 7] = [
 /// normal speech.
 pub const ASIDE_RATE_MULTIPLIER: f64 = 1.25;
 
+/// The volume a round-bracket aside is read at, relative to the dialogue
+/// around it: scene-setting prose in `(brackets)` is at least 30% quieter
+/// than normal speech.
+pub const ASIDE_VOLUME_MULTIPLIER: f64 = 0.7;
+
 /// One synthesis request's worth of text, and the delivery it is read at.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SpokenSegment {
@@ -42,9 +47,10 @@ pub struct SpokenSegment {
 /// The text a reply actually says, as the requests that say it.
 ///
 /// Square-bracket scene text is dropped and the rest is spoken in order; a
-/// round-bracket aside is read at [`ASIDE_RATE_MULTIPLIER`] the rate of the
-/// dialogue around it. Whitespace-only runs are skipped: a provider asked for
-/// nothing returns nothing.
+/// round-bracket aside is read at [`ASIDE_RATE_MULTIPLIER`] the rate and
+/// [`ASIDE_VOLUME_MULTIPLIER`] the volume of the dialogue around it.
+/// Whitespace-only runs are skipped: a provider asked for nothing returns
+/// nothing.
 #[must_use]
 pub fn spoken_segments(
     text: &str,
@@ -69,6 +75,12 @@ pub fn spoken_segments(
                 clamp(rate * ASIDE_RATE_MULTIPLIER, 0.6, 1.4, rate)
             } else {
                 rate
+            };
+            let volume = if segment.kind == shed_text::SegmentKind::Aside {
+                let base = volume.unwrap_or(1.0);
+                Some(clamp(base * ASIDE_VOLUME_MULTIPLIER, 0.2, 1.0, base))
+            } else {
+                volume
             };
             Some(SpokenSegment {
                 text: text.to_owned(),
@@ -140,7 +152,7 @@ mod tests {
     }
 
     #[test]
-    fn an_aside_is_read_a_quarter_faster_than_the_dialogue_around_it() {
+    fn an_aside_is_read_a_quarter_faster_and_thirty_percent_quieter() {
         let segments = spoken_segments(
             "Hello (leans back with a knowing smile) there.",
             1.0,
@@ -160,7 +172,7 @@ mod tests {
                     text: "leans back with a knowing smile".to_owned(),
                     rate: 1.25,
                     pitch: 72.0,
-                    volume: None,
+                    volume: Some(0.7),
                 },
                 SpokenSegment {
                     text: "there.".to_owned(),
@@ -170,6 +182,21 @@ mod tests {
                 },
             ]
         );
+    }
+
+    #[test]
+    fn the_aside_volume_lays_on_top_of_the_requests_own() {
+        // A tone that already softened the reply (alluring's 0.8) softens the
+        // aside again: 0.8 * 0.7 = 0.56.
+        let segments = spoken_segments("Hello (aside) there.", 1.0, 72.0, Some(0.8));
+        let aside = segments
+            .iter()
+            .find(|segment| segment.text == "aside")
+            .map_or(f64::NAN, |segment| segment.volume.unwrap_or(f64::NAN));
+        assert!((aside - 0.56).abs() < 1e-9);
+        // The dialogue around it keeps the request's own volume.
+        let main = &segments[0];
+        assert_eq!(main.volume, Some(0.8));
     }
 
     #[test]
