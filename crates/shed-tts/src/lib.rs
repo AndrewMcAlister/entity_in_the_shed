@@ -21,5 +21,8 @@ pub use catalog::{
     voice_matches_language, voice_preference_score, voice_tier, VOICE_TIER_LEGACY,
     VOICE_TIER_MULTILINGUAL, VOICE_TIER_NEURAL, VOICE_TIER_WEIGHT,
 };
-pub use edge::{synthesize_edge, token, EdgeSynthesisError};
-pub use settings::{edge_pitch_string, edge_rate_string, edge_volume_string, tts_settings};
+pub use edge::{synthesize_edge, synthesize_edge_spoken, token, EdgeSynthesisError};
+pub use settings::{
+    edge_pitch_string, edge_rate_string, edge_volume_string, spoken_segments, tts_settings,
+    SpokenSegment, ASIDE_RATE_MULTIPLIER,
+};

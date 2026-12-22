@@ -2,7 +2,9 @@
 //!
 //! This is the first working speech path: choose the voice the browser named,
 //! apply the delivery/tone tuning and the character's baseline pitch, and
-//! synthesise it with Microsoft Edge. The durable audio cache and Windows
+//! synthesise it with Microsoft Edge, reading bracketed runs the way the
+//! speech path does — scene text dropped, round-bracket asides a quarter
+//! faster than the dialogue around them. The durable audio cache and Windows
 //! SAPI arrive with their planned slices.
 
 use axum::body::Body;
@@ -61,15 +63,12 @@ pub async fn speak(state: State<AppState>, id: RequestId, request: Request) -> R
     }
 
     let voice = text_or_empty(selected.get("name"));
-    let rate_string = shed_tts::edge_rate_string(rate);
-    let pitch_string = shed_tts::edge_pitch_string(pitch);
-    let volume_string = volume.map_or_else(|| "+0%".to_owned(), shed_tts::edge_volume_string);
-    match shed_tts::synthesize_edge(
+    match shed_tts::synthesize_edge_spoken(
         &text,
         &voice,
-        &rate_string,
-        &pitch_string,
-        &volume_string,
+        rate,
+        pitch,
+        volume,
         state.config.tts.timeout_seconds,
     )
     .await

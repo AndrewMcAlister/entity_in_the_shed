@@ -58,6 +58,54 @@ pub async fn synthesize_edge(
     Ok(audio)
 }
 
+/// Speak a bracketed reply: every spoken segment is its own request, at its
+/// own rate — a round-bracket aside a quarter faster than the dialogue around
+/// it, square-bracket scene text dropped — and the audio is concatenated the
+/// way [`synthesize_edge`] concatenates its chunks. Every request asks for the
+/// same output format, so the concatenation is the same bytes the browser
+/// already plays for a multi-chunk reply.
+///
+/// A reply with nothing left to say falls back to the raw text at the
+/// request's own delivery, which is the source's `spoken or base_normalized`
+/// (`agent.py:3784`).
+pub async fn synthesize_edge_spoken(
+    text: &str,
+    voice: &str,
+    rate: f64,
+    pitch: f64,
+    volume: Option<f64>,
+    timeout_seconds: u64,
+) -> Result<Vec<u8>, EdgeSynthesisError> {
+    let segments = crate::settings::spoken_segments(text, rate, pitch, volume);
+    let segments = if segments.is_empty() {
+        vec![crate::settings::SpokenSegment {
+            text: text.to_owned(),
+            rate,
+            pitch,
+            volume,
+        }]
+    } else {
+        segments
+    };
+
+    let mut audio = Vec::new();
+    for segment in segments {
+        let part = synthesize_edge(
+            &segment.text,
+            voice,
+            &crate::settings::edge_rate_string(segment.rate),
+            &crate::settings::edge_pitch_string(segment.pitch),
+            &segment
+                .volume
+                .map_or_else(|| "+0%".to_owned(), crate::settings::edge_volume_string),
+            timeout_seconds,
+        )
+        .await?;
+        audio.extend_from_slice(&part);
+    }
+    Ok(audio)
+}
+
 async fn synthesize_chunk(
     text: &str,
     voice: &str,

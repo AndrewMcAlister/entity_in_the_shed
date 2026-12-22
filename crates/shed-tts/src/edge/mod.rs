@@ -3,4 +3,4 @@
 pub mod synthesis;
 pub mod token;
 
-pub use synthesis::{synthesize_edge, EdgeSynthesisError};
+pub use synthesis::{synthesize_edge, synthesize_edge_spoken, EdgeSynthesisError};

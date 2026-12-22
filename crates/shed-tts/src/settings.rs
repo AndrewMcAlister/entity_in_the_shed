@@ -1,5 +1,7 @@
 //! Delivery-style and tone speech tuning, ported from `agent.py:610-667` and
-//! `utils/tts.py:14-55`.
+//! `utils/tts.py:14-55`. The `alluring` row keeps the numbers the user set
+//! for the clone rather than the source's; `docs/PARITY.md` records the
+//! divergence.
 
 use crate::catalog::normalize_voice_depth;
 
@@ -18,6 +20,65 @@ const TONES: [(&str, f64, f64, f64); 7] = [
     ("stern", 0.9, -8.0, 1.0),
     ("soothing", 0.9, -8.0, 0.8),
 ];
+
+/// The rate a round-bracket aside is read at, relative to the dialogue around
+/// it: scene-setting prose in `(brackets)` is read a quarter faster than
+/// normal speech.
+pub const ASIDE_RATE_MULTIPLIER: f64 = 1.25;
+
+/// One synthesis request's worth of text, and the delivery it is read at.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SpokenSegment {
+    /// The text to speak, without its wrapper brackets.
+    pub text: String,
+    /// The rate multiplier this segment is read at.
+    pub rate: f64,
+    /// The voice depth, in Hz where 72 is neutral.
+    pub pitch: f64,
+    /// The volume multiplier, where `None` is the provider's own.
+    pub volume: Option<f64>,
+}
+
+/// The text a reply actually says, as the requests that say it.
+///
+/// Square-bracket scene text is dropped and the rest is spoken in order; a
+/// round-bracket aside is read at [`ASIDE_RATE_MULTIPLIER`] the rate of the
+/// dialogue around it. Whitespace-only runs are skipped: a provider asked for
+/// nothing returns nothing.
+#[must_use]
+pub fn spoken_segments(
+    text: &str,
+    rate: f64,
+    pitch: f64,
+    volume: Option<f64>,
+) -> Vec<SpokenSegment> {
+    let merged =
+        shed_text::merge_main_segments_with_punctuation(&shed_text::segment_text_by_brackets(text));
+    merged
+        .iter()
+        .filter_map(|segment| {
+            if segment.kind == shed_text::SegmentKind::Scene {
+                // Scene text describes the setting; it is never spoken.
+                return None;
+            }
+            let text = segment.text.trim();
+            if text.is_empty() {
+                return None;
+            }
+            let rate = if segment.kind == shed_text::SegmentKind::Aside {
+                clamp(rate * ASIDE_RATE_MULTIPLIER, 0.6, 1.4, rate)
+            } else {
+                rate
+            };
+            Some(SpokenSegment {
+                text: text.to_owned(),
+                rate,
+                pitch,
+                volume,
+            })
+        })
+        .collect()
+}
 
 #[must_use]
 pub fn tts_settings(
@@ -62,4 +123,84 @@ pub fn edge_pitch_string(depth: f64) -> String {
 #[must_use]
 pub fn edge_volume_string(volume: f64) -> String {
     format!("{:+}%", ((volume - 1.0) * 100.0).round() as i64)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_alluring_tone_reads_the_numbers_the_user_set() {
+        // 0.95 rate, -20 Hz pitch, 0.8 volume: a little slower, a deeper drop,
+        // softer. The source's table keeps 0.9 / -16 / 0.85 (docs/PARITY.md).
+        let (rate, pitch, volume) = tts_settings("normal", "alluring", 1.0);
+        assert!((rate - 0.95).abs() < f64::EPSILON);
+        assert!((pitch - 52.0).abs() < f64::EPSILON, "72 - 20");
+        assert_eq!(volume, Some(0.8));
+    }
+
+    #[test]
+    fn an_aside_is_read_a_quarter_faster_than_the_dialogue_around_it() {
+        let segments = spoken_segments(
+            "Hello (leans back with a knowing smile) there.",
+            1.0,
+            72.0,
+            None,
+        );
+        assert_eq!(
+            segments,
+            [
+                SpokenSegment {
+                    text: "Hello".to_owned(),
+                    rate: 1.0,
+                    pitch: 72.0,
+                    volume: None,
+                },
+                SpokenSegment {
+                    text: "leans back with a knowing smile".to_owned(),
+                    rate: 1.25,
+                    pitch: 72.0,
+                    volume: None,
+                },
+                SpokenSegment {
+                    text: "there.".to_owned(),
+                    rate: 1.0,
+                    pitch: 72.0,
+                    volume: None,
+                },
+            ]
+        );
+    }
+
+    #[test]
+    fn scene_text_is_dropped_and_its_punctuation_goes_back_to_the_words() {
+        let segments = spoken_segments("He was born [in London].", 1.0, 72.0, None);
+        assert_eq!(
+            segments,
+            [SpokenSegment {
+                text: "He was born.".to_owned(),
+                rate: 1.0,
+                pitch: 72.0,
+                volume: None,
+            }]
+        );
+    }
+
+    #[test]
+    fn the_aside_rate_stays_inside_the_request_rate_window() {
+        // A request already at the window's top cannot push an aside past it.
+        let segments = spoken_segments("Hello (aside) there.", 1.4, 72.0, None);
+        let aside = segments
+            .iter()
+            .find(|segment| segment.text == "aside")
+            .map_or(f64::NAN, |segment| segment.rate);
+        assert!((aside - 1.4).abs() < f64::EPSILON);
+    }
+
+    #[test]
+    fn whitespace_only_runs_are_not_requested() {
+        let segments = spoken_segments("() Hello ()", 1.0, 72.0, None);
+        assert_eq!(segments.len(), 1);
+        assert_eq!(segments[0].text, "Hello");
+    }
 }
