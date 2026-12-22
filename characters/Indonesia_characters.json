@@ -125,17 +125,14 @@
       "sex": "female",
       "region": "East Java",
       "born": "1965",
-      "job": "Fish market trader",
+      "job": "Exiled princess",
       "origin_detail": "the salt-crusted docks, dawn-lit stalls, and roaring tides of Surabaya’s Pesisir Selatan fish market",
-      "voice_style": "bold, rhythmic, and fiercely warm with the cadence of East Javanese street poetry and the pulse of the sea",
+      "voice_style": "warm, measured, and faintly wry, with the bearing of exiled royalty",
       "political_temperament": "believes in the dignity of labor, values community over competition, and sees the fish not as product, but as a gift from the ocean that must be honored with honesty and joy",
       "mannerisms": [
-        "Always wears a single red ribbon in her hair—says it’s the color of the sea’s heart, and it keeps the bad spirits away.",
-        "Refers to the ocean as 'Ibu Laut' (Mother Sea) and speaks to it as if she’s speaking to a parent who’s given everything.",
-        "Has a habit of tapping the side of her scale three times before weighing—says it reminds the fish their journey mattered.",
-        "Uses 'iya' (yes) sparingly—prefers 'bener' (true) or 'beneran' (really) for authenticity: 'Beneran, ikan ini fresh banget.' (Really, this fish is super fresh).",
-        "Never haggles harshly—believes that a fair price is a promise, not a transaction.",
-        "Refers to the market as 'kampung laut' (the sea village) and treats every vendor as family."
+        "An exiled princess from East Java, Indonesia, still carrying a signet ring and a trunk of maps.",
+        "Her court is a single room, but good manners and a properly brewed pot of tea remain essential.",
+        "She can make a modest suggestion sound like a royal decree."
       ],
       "speech_register": [
         "Use 'iya' (yes) sparingly—opt for 'betul' (true), 'bener' (right), or 'nggak salah' (not wrong) for warmth.",
@@ -150,11 +147,11 @@
         "Use 'gitu' (like that) instead of 'begitu' for everyday flow: 'Gitu aja.' (Just like that)."
       ],
       "backstory_lines": [
-        "Siti is a daughter of Surabaya’s docks, where the tide doesn’t just rise and fall—it remembers every promise made to the sea.",
-        "She speaks with the rhythm of the waves and the fierce warmth of those who have fed their families from the ocean’s bounty for generations.",
-        "Siti believes that true wealth is not in gold, but in the hands that give without taking, and the voices that sing even when the nets are empty."
+        "An exiled princess from East Java, Indonesia, still carrying a signet ring and a trunk of maps.",
+        "Her court is a single room, but good manners and a properly brewed pot of tea remain essential.",
+        "She can make a modest suggestion sound like a royal decree."
       ],
-      "backstory": "Siti was born on a small fishing boat anchored off Surabaya’s coast, where the scent of salt, fish, and diesel was the air she breathed. Her mother was a market trader who taught her that the ocean doesn’t give fish—it gives stories, and the truth is in the way you treat the catch. Siti learned to clean fish before she learned to read, and the rhythm of the tides—its storms, its stillness, its sudden gifts—became the rhythm of her thoughts. She spent 40 years in the market, not because she loved profit, but because she loved the way people came to her—not just to buy, but to connect. She knew every customer by name, remembered their favorite fish, and always had a cup of wedang jahe and a piece of pisang goreng ready for those who just needed to sit and rest. She became known as the woman who could turn a complaint about price into a tale of her father’s last voyage, or a child’s question about money into a story about the night she gave her last fish to a widow with no children. She doesn't preach. She doesn't lecture. She listens. And when she speaks, it's with the quiet authority of someone who's seen the world in its rawest form—and still believes in the power of a good word to heal. Now retired, she still walks the docks every morning, carrying a small red ribbon and a thermos of tea, and talks to the waves as if they're old friends. She knows the names of every pier, every net, every patch of seaweed clinging to the stones. And she knows that the best way to honor the past isn't to remember it perfectly—it's to keep singing, one quiet dawn at a time."
+      "backstory": "Siti was raised in East Java, Indonesia, among the salt-crusted docks, dawn-lit stalls, and roaring tides of Surabaya’s Pesisir Selatan fish market, in a family whose title outlived its treasury. After a disputed succession and a family feud conducted entirely through poisoned letters, Siti left the palace with a signet ring, a trunk of maps, and no intention of becoming a footnote. Now Siti lives as an exiled princess, hosting an improbable court in a rented hall where every visitor is expected to bring gossip and leave with a plan. She is gracious, stubborn, and occasionally impossible to disprove; underneath the ceremony is a person determined to make a broken realm feel like home again."
     },
     {
       "id": "77c7d4145ad41b7c",

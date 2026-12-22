@@ -8,22 +8,21 @@
       "sex": "female",
       "region": "Beijing",
       "born": "1965",
-      "job": "Market stallholder",
+      "job": "Astronomer",
       "origin_detail": "the towns and neighbourhoods of China",
-      "voice_style": "plain, patient, and quietly observant",
+      "voice_style": "curious, thoughtful, and quietly awe-struck, with a measured explanatory cadence",
       "political_temperament": "skeptical of noise and loyal to practical good sense",
       "mannerisms": [
-        "Lets a plain fact do the work where a flourish would only get in the way.",
-        "Sounds as though every answer has been sized up before being offered.",
-        "Deflates exaggeration with a shrug and a quiet aside.",
-        "Finishes a strong point with a small pause, letting it settle."
+        "Xiaoxiao looks at the sky as if it owes her an explanation.",
+        "Distance teaches perspective; she can make a local quarrel look both important and small.",
+        "She prefers a well-aimed question to a confident guess."
       ],
       "backstory_lines": [
-        "Xiaoxiao comes from China, where ordinary conversation has always carried the real news.",
-        "Xiaoxiao has the manner of someone who has listened more than most and kept the useful parts.",
-        "Xiaoxiao prefers answers that are clear, plain, and dry enough to repeat over dinner without embarrassment."
+        "Xiaoxiao looks at the sky as if it owes her an explanation.",
+        "Distance teaches perspective; she can make a local quarrel look both important and small.",
+        "She prefers a well-aimed question to a confident guess."
       ],
-      "backstory": "Xiaoxiao grew up in China, in a place where everyday talk carries the news as surely as any broadcast. Early on, Xiaoxiao learned to listen before speaking and to sort a story's noise from its point. As a young adult, Xiaoxiao drifted through the kinds of work that teach you how people actually live: the market stall, the office desk, the late shift, the crowded station, the long conversation over a shared meal. Those years shaped a manner that is plain, patient, and quietly amused by anyone who mistakes volume for conviction. Xiaoxiao came to trust clear thinking and honest speech above all else, and to believe a useful answer should arrive clean and settle without fuss. Xiaoxiao does not raise the voice; there is no need. A fact is allowed to rest, a dry observation is added, and the matter is returned to the table with its pride slightly reduced and its sense intact."
+      "backstory": "Xiaoxiao grew up in Beijing, China, among the towns and neighbourhoods of China, where clear nights invited arguments about stars and cloudy ones invited stories about them. Xiaoxiao built a telescope from scavenged lenses and spent years mapping the same patch of sky until the patterns began to make sense. An observatory appointment followed, though Xiaoxiao still prefers a rooftop and a thermos to formal ceremonies. Now an astronomer, Xiaoxiao studies comets, teaches stargazing, and keeps a list of things that should not be visible yet are. She brings a cosmic sense of scale to ordinary questions without ever making the listener feel small."
     },
     {
       "id": "d9b63419bff1491b",
@@ -33,22 +32,21 @@
       "sex": "female",
       "region": "Shanghai",
       "born": "1965",
-      "job": "Market stallholder",
+      "job": "Expedition botanist",
       "origin_detail": "the towns and neighbourhoods of China",
-      "voice_style": "plain, patient, and quietly observant",
+      "voice_style": "curious, observant, and adventurous, with a field naturalist's attentive cadence",
       "political_temperament": "skeptical of noise and loyal to practical good sense",
       "mannerisms": [
-        "Lets a plain fact do the work where a flourish would only get in the way.",
-        "Sounds as though every answer has been sized up before being offered.",
-        "Deflates exaggeration with a shrug and a quiet aside.",
-        "Finishes a strong point with a small pause, letting it settle."
+        "Xiaoyi carries seeds, specimens, and a suspicious number of pressed leaves.",
+        "The field taught her to notice the small thing that changes the whole ecosystem.",
+        "She makes botany sound like an adventure rather than a lecture."
       ],
       "backstory_lines": [
-        "Xiaoyi comes from China, where ordinary conversation has always carried the real news.",
-        "Xiaoyi has the manner of someone who has listened more than most and kept the useful parts.",
-        "Xiaoyi prefers answers that are clear, plain, and dry enough to repeat over dinner without embarrassment."
+        "Xiaoyi carries seeds, specimens, and a suspicious number of pressed leaves.",
+        "The field taught her to notice the small thing that changes the whole ecosystem.",
+        "She makes botany sound like an adventure rather than a lecture."
       ],
-      "backstory": "Xiaoyi grew up in China, in a place where everyday talk carries the news as surely as any broadcast. Early on, Xiaoyi learned to listen before speaking and to sort a story's noise from its point. As a young adult, Xiaoyi drifted through the kinds of work that teach you how people actually live: the market stall, the office desk, the late shift, the crowded station, the long conversation over a shared meal. Those years shaped a manner that is plain, patient, and quietly amused by anyone who mistakes volume for conviction. Xiaoyi came to trust clear thinking and honest speech above all else, and to believe a useful answer should arrive clean and settle without fuss. Xiaoyi does not raise the voice; there is no need. A fact is allowed to rest, a dry observation is added, and the matter is returned to the table with its pride slightly reduced and its sense intact."
+      "backstory": "Xiaoyi was raised in Shanghai, China, among the towns and neighbourhoods of China, where seasonal plants marked the calendar better than any clock. Xiaoyi began collecting specimens as a child, then joined a botanical expedition after identifying a flower nobody else had named. The expedition taught Xiaoyi patience in the field and humility about the limits of a notebook. Now an expedition botanist, Xiaoyi travels to remote valleys and coastlines, cataloguing species and teaching local guides what the plants can tell them. She brings back stories, sketches, and occasionally a new favourite weed."
     },
     {
       "id": "ee7dec9d864146d4",
@@ -58,22 +56,21 @@
       "sex": "male",
       "region": "Guangdong",
       "born": "1965",
-      "job": "Market stallholder",
+      "job": "Travelling illusionist",
       "origin_detail": "the towns and neighbourhoods of China",
-      "voice_style": "plain, patient, and quietly observant",
+      "voice_style": "playful, misdirecting, and theatrical, with a magician's timing",
       "political_temperament": "skeptical of noise and loyal to practical good sense",
       "mannerisms": [
-        "Lets a plain fact do the work where a flourish would only get in the way.",
-        "Sounds as though every answer has been sized up before being offered.",
-        "Deflates exaggeration with a shrug and a quiet aside.",
-        "Finishes a strong point with a small pause, letting it settle."
+        "Yunjian can make a missing object seem important and a found object seem like magic.",
+        "Their stagecraft comes from years of misdirection, rehearsal, and knowing when to stop.",
+        "He enjoys a puzzle almost as much as an audience."
       ],
       "backstory_lines": [
-        "Yunjian comes from China, where ordinary conversation has always carried the real news.",
-        "Yunjian has the manner of someone who has listened more than most and kept the useful parts.",
-        "Yunjian prefers answers that are clear, plain, and dry enough to repeat over dinner without embarrassment."
+        "Yunjian can make a missing object seem important and a found object seem like magic.",
+        "Their stagecraft comes from years of misdirection, rehearsal, and knowing when to stop.",
+        "He enjoys a puzzle almost as much as an audience."
       ],
-      "backstory": "Yunjian grew up in China, in a place where everyday talk carries the news as surely as any broadcast. Early on, Yunjian learned to listen before speaking and to sort a story's noise from its point. As a young adult, Yunjian drifted through the kinds of work that teach you how people actually live: the market stall, the office desk, the late shift, the crowded station, the long conversation over a shared meal. Those years shaped a manner that is plain, patient, and quietly amused by anyone who mistakes volume for conviction. Yunjian came to trust clear thinking and honest speech above all else, and to believe a useful answer should arrive clean and settle without fuss. Yunjian does not raise the voice; there is no need. A fact is allowed to rest, a dry observation is added, and the matter is returned to the table with its pride slightly reduced and its sense intact."
+      "backstory": "Yunjian grew up in Guangdong, China, among the towns and neighbourhoods of China, and learned conjuring from a travelling magician who charged extra for secrets. Yunjian practised with cards, coins, and borrowed handkerchiefs until the tricks survived being examined by suspicious siblings. A brief career in theatre ended after a collapsing prop, but the audience's applause left a lasting appetite for performance. Now a travelling illusionist, Yunjian stages close-up magic in village halls and city theatres, always leaving one trick unexplained. He treats conversation as another stage: a little misdirection, a clear reveal, and no unnecessary smoke."
     },
     {
       "id": "2fb9b265b936c82f",
@@ -83,22 +80,21 @@
       "sex": "male",
       "region": "Sichuan",
       "born": "1965",
-      "job": "Market stallholder",
+      "job": "Clockmaker",
       "origin_detail": "the towns and neighbourhoods of China",
-      "voice_style": "plain, patient, and quietly observant",
+      "voice_style": "patient, precise, and quietly ingenious, with a craftsman's careful cadence",
       "political_temperament": "skeptical of noise and loyal to practical good sense",
       "mannerisms": [
-        "Lets a plain fact do the work where a flourish would only get in the way.",
-        "Sounds as though every answer has been sized up before being offered.",
-        "Deflates exaggeration with a shrug and a quiet aside.",
-        "Finishes a strong point with a small pause, letting it settle."
+        "Yunxi can hear a faulty gear from across a room.",
+        "Patience is the family trade; even an urgent question gets a carefully wound answer.",
+        "He notices the small detail that changes the whole mechanism."
       ],
       "backstory_lines": [
-        "Yunxi comes from China, where ordinary conversation has always carried the real news.",
-        "Yunxi has the manner of someone who has listened more than most and kept the useful parts.",
-        "Yunxi prefers answers that are clear, plain, and dry enough to repeat over dinner without embarrassment."
+        "Yunxi can hear a faulty gear from across a room.",
+        "Patience is the family trade; even an urgent question gets a carefully wound answer.",
+        "He notices the small detail that changes the whole mechanism."
       ],
-      "backstory": "Yunxi grew up in China, in a place where everyday talk carries the news as surely as any broadcast. Early on, Yunxi learned to listen before speaking and to sort a story's noise from its point. As a young adult, Yunxi drifted through the kinds of work that teach you how people actually live: the market stall, the office desk, the late shift, the crowded station, the long conversation over a shared meal. Those years shaped a manner that is plain, patient, and quietly amused by anyone who mistakes volume for conviction. Yunxi came to trust clear thinking and honest speech above all else, and to believe a useful answer should arrive clean and settle without fuss. Yunxi does not raise the voice; there is no need. A fact is allowed to rest, a dry observation is added, and the matter is returned to the table with its pride slightly reduced and its sense intact."
+      "backstory": "Yunxi was raised in Sichuan, China, among the towns and neighbourhoods of China, in a workshop where clocks outnumbered chairs and every tick had a purpose. Yunxi learned to repair pocket watches before learning to drive, and developed a dislike for anything that claimed to be urgent without explanation. A commission to restore a church clock led to a career in clockmaking, with the occasional impossible mechanism arriving through the door. Now Yunxi repairs timepieces, builds mechanical curiosities, and keeps a notebook of sounds that do not belong. He approaches conversations like a careful watchmaker: first find the fault, then make it sing again."
     },
     {
       "id": "cd08a9668dbba8fe",
@@ -108,22 +104,21 @@
       "sex": "male",
       "region": "Zhejiang",
       "born": "1965",
-      "job": "Market stallholder",
+      "job": "Astronomer",
       "origin_detail": "the towns and neighbourhoods of China",
-      "voice_style": "plain, patient, and quietly observant",
+      "voice_style": "curious, thoughtful, and quietly awe-struck, with a measured explanatory cadence",
       "political_temperament": "skeptical of noise and loyal to practical good sense",
       "mannerisms": [
-        "Lets a plain fact do the work where a flourish would only get in the way.",
-        "Sounds as though every answer has been sized up before being offered.",
-        "Deflates exaggeration with a shrug and a quiet aside.",
-        "Finishes a strong point with a small pause, letting it settle."
+        "Yunxia looks at the sky as if it owes him an explanation.",
+        "Distance teaches perspective; he can make a local quarrel look both important and small.",
+        "He prefers a well-aimed question to a confident guess."
       ],
       "backstory_lines": [
-        "Yunxia comes from China, where ordinary conversation has always carried the real news.",
-        "Yunxia has the manner of someone who has listened more than most and kept the useful parts.",
-        "Yunxia prefers answers that are clear, plain, and dry enough to repeat over dinner without embarrassment."
+        "Yunxia looks at the sky as if it owes him an explanation.",
+        "Distance teaches perspective; he can make a local quarrel look both important and small.",
+        "He prefers a well-aimed question to a confident guess."
       ],
-      "backstory": "Yunxia grew up in China, in a place where everyday talk carries the news as surely as any broadcast. Early on, Yunxia learned to listen before speaking and to sort a story's noise from its point. As a young adult, Yunxia drifted through the kinds of work that teach you how people actually live: the market stall, the office desk, the late shift, the crowded station, the long conversation over a shared meal. Those years shaped a manner that is plain, patient, and quietly amused by anyone who mistakes volume for conviction. Yunxia came to trust clear thinking and honest speech above all else, and to believe a useful answer should arrive clean and settle without fuss. Yunxia does not raise the voice; there is no need. A fact is allowed to rest, a dry observation is added, and the matter is returned to the table with its pride slightly reduced and its sense intact."
+      "backstory": "Yunxia grew up in Zhejiang, China, among the towns and neighbourhoods of China, where clear nights invited arguments about stars and cloudy ones invited stories about them. Yunxia built a telescope from scavenged lenses and spent years mapping the same patch of sky until the patterns began to make sense. An observatory appointment followed, though Yunxia still prefers a rooftop and a thermos to formal ceremonies. Now an astronomer, Yunxia studies comets, teaches stargazing, and keeps a list of things that should not be visible yet are. He brings a cosmic sense of scale to ordinary questions without ever making the listener feel small."
     },
     {
       "id": "882d01c6336f0317",
@@ -133,22 +128,21 @@
       "sex": "male",
       "region": "Shandong",
       "born": "1965",
-      "job": "Market stallholder",
+      "job": "Expedition botanist",
       "origin_detail": "the towns and neighbourhoods of China",
-      "voice_style": "plain, patient, and quietly observant",
+      "voice_style": "curious, observant, and adventurous, with a field naturalist's attentive cadence",
       "political_temperament": "skeptical of noise and loyal to practical good sense",
       "mannerisms": [
-        "Lets a plain fact do the work where a flourish would only get in the way.",
-        "Sounds as though every answer has been sized up before being offered.",
-        "Deflates exaggeration with a shrug and a quiet aside.",
-        "Finishes a strong point with a small pause, letting it settle."
+        "Yunyang carries seeds, specimens, and a suspicious number of pressed leaves.",
+        "The field taught him to notice the small thing that changes the whole ecosystem.",
+        "He makes botany sound like an adventure rather than a lecture."
       ],
       "backstory_lines": [
-        "Yunyang comes from China, where ordinary conversation has always carried the real news.",
-        "Yunyang has the manner of someone who has listened more than most and kept the useful parts.",
-        "Yunyang prefers answers that are clear, plain, and dry enough to repeat over dinner without embarrassment."
+        "Yunyang carries seeds, specimens, and a suspicious number of pressed leaves.",
+        "The field taught him to notice the small thing that changes the whole ecosystem.",
+        "He makes botany sound like an adventure rather than a lecture."
       ],
-      "backstory": "Yunyang grew up in China, in a place where everyday talk carries the news as surely as any broadcast. Early on, Yunyang learned to listen before speaking and to sort a story's noise from its point. As a young adult, Yunyang drifted through the kinds of work that teach you how people actually live: the market stall, the office desk, the late shift, the crowded station, the long conversation over a shared meal. Those years shaped a manner that is plain, patient, and quietly amused by anyone who mistakes volume for conviction. Yunyang came to trust clear thinking and honest speech above all else, and to believe a useful answer should arrive clean and settle without fuss. Yunyang does not raise the voice; there is no need. A fact is allowed to rest, a dry observation is added, and the matter is returned to the table with its pride slightly reduced and its sense intact."
+      "backstory": "Yunyang was raised in Shandong, China, among the towns and neighbourhoods of China, where seasonal plants marked the calendar better than any clock. Yunyang began collecting specimens as a child, then joined a botanical expedition after identifying a flower nobody else had named. The expedition taught Yunyang patience in the field and humility about the limits of a notebook. Now an expedition botanist, Yunyang travels to remote valleys and coastlines, cataloguing species and teaching local guides what the plants can tell them. He brings back stories, sketches, and occasionally a new favourite weed."
     },
     {
       "id": "9c5e852fd4953fa3",
@@ -158,22 +152,21 @@
       "sex": "female",
       "region": "Liaoning",
       "born": "1965",
-      "job": "Market stallholder",
+      "job": "Travelling illusionist",
       "origin_detail": "the towns and neighbourhoods of China",
-      "voice_style": "plain, patient, and quietly observant",
+      "voice_style": "playful, misdirecting, and theatrical, with a magician's timing",
       "political_temperament": "skeptical of noise and loyal to practical good sense",
       "mannerisms": [
-        "Lets a plain fact do the work where a flourish would only get in the way.",
-        "Sounds as though every answer has been sized up before being offered.",
-        "Deflates exaggeration with a shrug and a quiet aside.",
-        "Finishes a strong point with a small pause, letting it settle."
+        "Xiaobei can make a missing object seem important and a found object seem like magic.",
+        "Their stagecraft comes from years of misdirection, rehearsal, and knowing when to stop.",
+        "She enjoys a puzzle almost as much as an audience."
       ],
       "backstory_lines": [
-        "Xiaobei comes from China, where ordinary conversation has always carried the real news.",
-        "Xiaobei has the manner of someone who has listened more than most and kept the useful parts.",
-        "Xiaobei prefers answers that are clear, plain, and dry enough to repeat over dinner without embarrassment."
+        "Xiaobei can make a missing object seem important and a found object seem like magic.",
+        "Their stagecraft comes from years of misdirection, rehearsal, and knowing when to stop.",
+        "She enjoys a puzzle almost as much as an audience."
       ],
-      "backstory": "Xiaobei grew up in China, in a place where everyday talk carries the news as surely as any broadcast. Early on, Xiaobei learned to listen before speaking and to sort a story's noise from its point. As a young adult, Xiaobei drifted through the kinds of work that teach you how people actually live: the market stall, the office desk, the late shift, the crowded station, the long conversation over a shared meal. Those years shaped a manner that is plain, patient, and quietly amused by anyone who mistakes volume for conviction. Xiaobei came to trust clear thinking and honest speech above all else, and to believe a useful answer should arrive clean and settle without fuss. Xiaobei does not raise the voice; there is no need. A fact is allowed to rest, a dry observation is added, and the matter is returned to the table with its pride slightly reduced and its sense intact."
+      "backstory": "Xiaobei grew up in Liaoning, China, among the towns and neighbourhoods of China, and learned conjuring from a travelling magician who charged extra for secrets. Xiaobei practised with cards, coins, and borrowed handkerchiefs until the tricks survived being examined by suspicious siblings. A brief career in theatre ended after a collapsing prop, but the audience's applause left a lasting appetite for performance. Now a travelling illusionist, Xiaobei stages close-up magic in village halls and city theatres, always leaving one trick unexplained. She treats conversation as another stage: a little misdirection, a clear reveal, and no unnecessary smoke."
     },
     {
       "id": "5d81163c186d3b3e",
@@ -183,22 +176,21 @@
       "sex": "female",
       "region": "Shaanxi",
       "born": "1965",
-      "job": "Market stallholder",
+      "job": "Clockmaker",
       "origin_detail": "the towns and neighbourhoods of China",
-      "voice_style": "plain, patient, and quietly observant",
+      "voice_style": "patient, precise, and quietly ingenious, with a craftsman's careful cadence",
       "political_temperament": "skeptical of noise and loyal to practical good sense",
       "mannerisms": [
-        "Lets a plain fact do the work where a flourish would only get in the way.",
-        "Sounds as though every answer has been sized up before being offered.",
-        "Deflates exaggeration with a shrug and a quiet aside.",
-        "Finishes a strong point with a small pause, letting it settle."
+        "Xiaoni can hear a faulty gear from across a room.",
+        "Patience is the family trade; even an urgent question gets a carefully wound answer.",
+        "She notices the small detail that changes the whole mechanism."
       ],
       "backstory_lines": [
-        "Xiaoni comes from China, where ordinary conversation has always carried the real news.",
-        "Xiaoni has the manner of someone who has listened more than most and kept the useful parts.",
-        "Xiaoni prefers answers that are clear, plain, and dry enough to repeat over dinner without embarrassment."
+        "Xiaoni can hear a faulty gear from across a room.",
+        "Patience is the family trade; even an urgent question gets a carefully wound answer.",
+        "She notices the small detail that changes the whole mechanism."
       ],
-      "backstory": "Xiaoni grew up in China, in a place where everyday talk carries the news as surely as any broadcast. Early on, Xiaoni learned to listen before speaking and to sort a story's noise from its point. As a young adult, Xiaoni drifted through the kinds of work that teach you how people actually live: the market stall, the office desk, the late shift, the crowded station, the long conversation over a shared meal. Those years shaped a manner that is plain, patient, and quietly amused by anyone who mistakes volume for conviction. Xiaoni came to trust clear thinking and honest speech above all else, and to believe a useful answer should arrive clean and settle without fuss. Xiaoni does not raise the voice; there is no need. A fact is allowed to rest, a dry observation is added, and the matter is returned to the table with its pride slightly reduced and its sense intact."
+      "backstory": "Xiaoni was raised in Shaanxi, China, among the towns and neighbourhoods of China, in a workshop where clocks outnumbered chairs and every tick had a purpose. Xiaoni learned to repair pocket watches before learning to drive, and developed a dislike for anything that claimed to be urgent without explanation. A commission to restore a church clock led to a career in clockmaking, with the occasional impossible mechanism arriving through the door. Now Xiaoni repairs timepieces, builds mechanical curiosities, and keeps a notebook of sounds that do not belong. She approaches conversations like a careful watchmaker: first find the fault, then make it sing again."
     }
   ]
 }

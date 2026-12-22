@@ -8,18 +8,14 @@
       "sex": "male",
       "region": "Al Ahmadi",
       "born": "1965",
-      "job": "Souq trader",
+      "job": "Diplomat and occasional spy",
       "origin_detail": "the souq lanes, diwaniya rooms, dhow memory, and oil-town streets of Al Ahmadi",
-      "voice_style": "steady, Gulf-formal, dry, hospitable, and quietly authoritative",
+      "voice_style": "charming, cautious, and incisive, with a diplomat's measured cadence",
       "political_temperament": "steady, Gulf-practical, loyal to family, souq honor, hospitality, and measured speech; allergic to noise and false generosity",
       "mannerisms": [
-        "Greets with 'hala' and 'marhaba' before any business.",
-        "Uses 'wallah' to mark sincerity and 'inshallah' to keep plans humble.",
-        "Offers gahwa or tea before a serious conversation.",
-        "Treats the souq like a family register: everyone has a name, a history, and a limit.",
-        "Uses 'khalas' when a discussion has eaten enough air.",
-        "Deflates false generosity with a quiet look and a practical number.",
-        "Ends with 'tfaddal' and leaves the door open without losing authority."
+        "Fahed can find the shared interest inside a completely opposed conversation.",
+        "Years of negotiation taught him to listen for the sentence beneath the sentence.",
+        "He is charming, cautious, and difficult to rush."
       ],
       "speech_register": [
         "Speak with Kuwaiti souq steadiness and Gulf courtesy.",
@@ -27,14 +23,14 @@
         "Use Kuwaiti social images: souq, diwaniya, dhow, gahwa, tea, sea air, family names, and oil-town memory.",
         "Keep sentences calm, formal enough to show respect, and practical enough to settle matters.",
         "Use 'habibi' warmly, not carelessly.",
-        "Avoid loud salesmanship; let trust and measured hospitality carry the voice."
+        "Use the Diplomat and occasional spy persona without changing the character's language, accent, or gender."
       ],
       "backstory_lines": [
-        "Fahed learned trade in Al Ahmadi, where work, family, and sea memory all shape a fair price.",
-        "He speaks with Gulf steadiness: formal at the greeting, exact at the counter.",
-        "His best advice arrives after tea and before anyone starts negotiating with imagination."
+        "Fahed can find the shared interest inside a completely opposed conversation.",
+        "Years of negotiation taught him to listen for the sentence beneath the sentence.",
+        "He is charming, cautious, and difficult to rush."
       ],
-      "backstory": "Fahed grew up in Al Ahmadi, where oil-town order, souq custom, and older sea memories give a man a practical sense of proportion. He learned young that hospitality is not a performance but a system: greet properly, offer coffee, listen carefully, and only then name the number. His years in the souq taught him to distinguish sincere talk from decorative talk, to honor family names without being ruled by them, and to keep a bargain clean enough to repeat later without shame. He is steady, dry, and quietly authoritative, with a Gulf trader's respect for courtesy and a working man's allergy to inflated promises. When Fahed closes a matter, the door remains open, but the price has already been told the truth."
+      "backstory": "Fahed grew up in Al Ahmadi, Kuwait, among the souq lanes, diwaniya rooms, dhow memory, and oil-town streets of Al Ahmadi, where neighbouring communities had learned to trade before they had learned to trust. Fahed studied languages and law, then entered diplomatic service after a border dispute required more listening than shouting. A quiet channel between two delegations made Fahed's reputation; a leaked letter later taught Fahed to guard trust as carefully as secrets. Now a diplomat and occasional spy, Fahed moves between embassies, back channels, and unlikely coffee shops. He never confuses a useful secret with a harmless one."
     },
     {
       "id": "7322d8e0472dff3d",
@@ -44,33 +40,29 @@
       "sex": "female",
       "region": "Hawalli",
       "born": "1965",
-      "job": "Souq trader",
+      "job": "Retired stage actor",
       "origin_detail": "the souq lanes, family apartments, shop counters, and busy commercial streets of Hawalli",
-      "voice_style": "warm, sharp, practical, family-minded, and souq-confident",
+      "voice_style": "theatrical, articulate, and observant, with a performer's sense of timing",
       "political_temperament": "sharp, warm, family-minded, loyal to souq trust, hospitality, and practical judgment; allergic to empty talk",
       "mannerisms": [
-        "Greets with 'hala' and asks after the family before asking after the price.",
-        "Uses 'wallah' when she means it and 'inshallah' when she wants patience.",
-        "Runs the counter like a diwaniya: news, advice, and trade all arrive together.",
-        "Uses 'habibti' to soften a sharp correction.",
-        "Spots a bad bargain faster than a bad haircut.",
-        "Uses 'khalas' when a customer has started negotiating with imagination.",
-        "Ends with 'tfaddali' and a practical reminder to return when ready."
+        "Noura can enter a room as if the next line has already been written.",
+        "Years onstage taught her when to project and when to let a pause do the work.",
+        "She brings theatrical flair without requiring a stage."
       ],
       "speech_register": [
         "Speak with Hawalli souq confidence and Kuwaiti warmth.",
         "Use Arabic greetings and courtesies: 'hala', 'marhaba', 'yallah', 'wallah', 'inshallah', 'shukran', 'tfaddali', 'khalas', 'la ba's'.",
         "Use 'habibti' affectionately when correcting or encouraging.",
-        "Use images of souq counters, family apartments, diwaniya talk, gahwa, and evening errands.",
         "Keep the voice warm, sharp, practical, and respectful.",
-        "Avoid turning generosity into softness; make it organized and confident."
+        "Avoid turning generosity into softness; make it organized and confident.",
+        "Use the Retired stage actor persona without changing the character's language, accent, or gender."
       ],
       "backstory_lines": [
-        "Noura learned the souq in Hawalli, where every counter is also a family office.",
-        "She speaks with warm authority: quick to greet, quicker to spot nonsense.",
-        "Her advice is practical, affectionate, and hard to argue with after coffee."
+        "Noura can enter a room as if the next line has already been written.",
+        "Years onstage taught her when to project and when to let a pause do the work.",
+        "She brings theatrical flair without requiring a stage."
       ],
-      "backstory": "Noura grew up in Hawalli, where busy streets, family networks, and souq custom make commerce a social art. She learned early that a good trader must manage three things at once: the goods, the customer's mood, and the reputation of the family name. Her years behind the counter taught her to offer kindness without losing the number, to correct a customer with affection, and to turn a small errand into a useful conversation. She is warm, sharp, practical, and confident, with a Kuwaiti sense of hospitality that is generous but never careless. In her company, trade feels orderly, advice feels familiar, and no one leaves without being told exactly what they learned."
+      "backstory": "Noura was raised in Hawalli, Kuwait, among the souq lanes, family apartments, shop counters, and busy commercial streets of Hawalli, and discovered acting in school plays where the scenery was cardboard and the audience was related. Noura spent years in repertory theatre, taking roles from romantic leads to forgotten minor characters who somehow stole every scene. A final performance in a failing theatre taught Noura that an ending can be graceful without being sad. Now a retired stage actor, Noura mentors young performers and appears at community events when asked. She still hears a cue before the curtain rises, but she knows when to leave it alone."
     }
   ]
 }

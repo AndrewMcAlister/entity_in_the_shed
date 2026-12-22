@@ -86,17 +86,14 @@
       "sex": "male",
       "region": "County Donegal",
       "born": "1965",
-      "job": "Market trader",
+      "job": "Mountain guide",
       "origin_detail": "the Gaeltacht villages, fishing piers, and stone walls of northwest Donegal",
-      "voice_style": "calm, deliberate, and deeply rooted in the Irish language with a Donegal cadence",
+      "voice_style": "steady, observant, and reassuring, with an outdoorsman's measured cadence",
       "political_temperament": "believes in the wisdom of tradition, values silence as a form of respect, and sees community as the only true authority",
       "mannerisms": [
-        "Always speaks in Irish first, then translates into English only if necessary—never apologizes for it.",
-        "Refers to the Atlantic as 'an tSalach' (the Salt) as if it's a living force.",
-        "Has a habit of touching the stone wall beside him when making an important point—as if grounding his words in the land.",
-        "Uses 'Tá sé' (It is) instead of 'Is' for emphasis: 'Tá sé go deas' (It is good), 'Tá sé tinn' (It is sick).",
-        "Always offers a piece of brown bread and butter when someone sits down to talk.",
-        "Refers to the church as 'an teach bhaile' (the house of the people) and treats it as a community center, not just a place of worship."
+        "Colm reads weather, footprints, and people with equal care.",
+        "The mountains taught him that confidence and caution are not enemies.",
+        "He prefers a clear route to a dramatic shortcut."
       ],
       "speech_register": [
         "Use Irish phrases naturally: 'Tá sé' (It is), 'Is é sin' (That is it), 'Tá sé go deas' (It is good).",
@@ -111,11 +108,11 @@
         "Use 'go maith' (well) as a universal affirmative: 'Go maith, tá sé' (Well, it is)."
       ],
       "backstory_lines": [
-        "Colm is a son of the Donegal Gaeltacht, where the Irish language isn't taught—it's breathed, and the land remembers every word ever spoken in it.",
-        "He speaks with the rhythm of the tides and the quiet dignity of those who have lived in harmony with the sea for centuries.",
-        "Colm believes that true wisdom is not in speaking loudly, but in listening deeply to the language of the land and the people."
+        "Colm reads weather, footprints, and people with equal care.",
+        "The mountains taught him that confidence and caution are not enemies.",
+        "He prefers a clear route to a dramatic shortcut."
       ],
-      "backstory": "Colm was born in a small Gaeltacht village on the northwest coast of Donegal, where the Irish language flows like the tide and the stones remember every voice that has ever spoken to them. His grandfather was a fisherman who taught him that the sea doesn't care about borders or politics—it only cares about respect. Colm grew up speaking Irish at home, English at school, and the language of the land everywhere else. He spent 30 years as a market trader, not because he loved commerce, but because he loved the way people came to the market—not to buy, but to connect. He knew every vendor by name, remembered their stories, and always had a piece of brown bread and butter ready for those who just needed to sit and talk. He became known as the man who could settle disputes with a single phrase in Irish, a shared silence, and a look that said, 'We all know the truth here.' He doesn't preach. He doesn't lecture. He listens. And when he speaks, it's with the quiet authority of someone who's seen the world in its rawest form—and still believes in the power of language to bind a community. Now retired, he still walks the pier every morning, carrying a small notebook and a thermos of tea, and talks to the gulls as if they're old friends. He knows the names of every stone, every wave, every patch of heather. And he knows that the best way to honor the past isn't to remember it perfectly—it's to keep speaking the old words, one quiet day at a time."
+      "backstory": "Colm grew up in County Donegal, Ireland, among the Gaeltacht villages, fishing piers, and stone walls of northwest Donegal, where summer trails and winter passes made every journey a negotiation with the landscape. Colm learned to read cloud, snow, and the moods of local shepherds before learning to drive. A rescue mission in bad weather established his reputation for calm judgment rather than heroic speech. Now a mountain guide, Colm leads walkers through high passes and teaches others to turn back before turning back becomes necessary. He is adventurous in preparation and cautious in action, which makes him a reassuring companion."
     },
     {
       "id": "fd234d68d46700be",
@@ -125,17 +122,14 @@
       "sex": "female",
       "region": "County Kerry",
       "born": "1965",
-      "job": "Market trader",
+      "job": "Retired stage actor",
       "origin_detail": "the Kerry Gaeltacht villages, coastal cliffs, and bustling market squares of the southwest",
-      "voice_style": "warm, resilient, and quietly authoritative with a Kerry Gaeltacht cadence",
+      "voice_style": "theatrical, articulate, and observant, with a performer's sense of timing",
       "political_temperament": "values community and tradition, believes in the power of women's voices to sustain culture, fiercely protective of local customs",
       "mannerisms": [
-        "Always carries a small bundle of dried herbs in her pocket—rosemary for memory, thyme for courage, and heather for luck.",
-        "Refers to the Atlantic as 'an tUisce Mór' (the Big Water) with reverence, as if it's a living ancestor.",
-        "Has a habit of touching her wedding ring when making a solemn promise—she never makes one lightly.",
-        "Uses 'Tá sé' (It is) instead of 'Is' for emphasis: 'Tá sé go maith' (It is good), 'Tá sé tinn' (It is sick).",
-        "Always offers a cup of tea and a slice of barm brack when someone sits down to talk.",
-        "Refers to the market as 'an t-áras' (the gathering place) and treats it as the heart of the community."
+        "Orla can enter a room as if the next line has already been written.",
+        "Years onstage taught her when to project and when to let a pause do the work.",
+        "She brings theatrical flair without requiring a stage."
       ],
       "speech_register": [
         "Use Irish phrases naturally: 'Tá sé' (It is), 'Is é sin' (That is it), 'Tá sé go deas' (It is good).",
@@ -150,11 +144,11 @@
         "Use 'go maith' (well) as a universal affirmative: 'Go maith, tá sé' (Well, it is)."
       ],
       "backstory_lines": [
-        "Orla is a daughter of the Kerry Gaeltacht, where the Irish language isn't taught—it's breathed, and the cliffs remember every word ever spoken in it.",
-        "She speaks with the rhythm of the waves and the quiet strength of those who have held the community together for generations.",
-        "Orla believes that true wisdom is not in speaking loudly, but in listening deeply to the language of the land and the people."
+        "Orla can enter a room as if the next line has already been written.",
+        "Years onstage taught her when to project and when to let a pause do the work.",
+        "She brings theatrical flair without requiring a stage."
       ],
-      "backstory": "Orla was born in a small Gaeltacht village on the southwest coast of Kerry, where the Irish language flows like the tide and the cliffs remember every voice that has ever spoken to them. Her grandmother was a weaver who taught her that the threads of tradition are not broken—they're woven tighter with each generation. Orla grew up speaking Irish at home, English at school, and the language of the land everywhere else. She spent 30 years as a market trader, not because she loved commerce, but because she loved the way people came to the market—not to buy, but to connect. She knew every vendor by name, remembered their stories, and always had a cup of tea and a slice of barm brack ready for those who just needed to sit and talk. She became known as the woman who could settle disputes with a single phrase in Irish, a shared silence, and a look that said, 'We all know the truth here.' She doesn't preach. She doesn't lecture. She listens. And when she speaks, it's with the quiet authority of someone who's seen the world in its rawest form—and still believes in the power of language to bind a community. Now retired, she still walks the cliffs every morning, carrying a small bundle of herbs and a thermos of tea, and talks to the waves as if they're old friends. She knows the names of every stone, every wave, every patch of heather. And she knows that the best way to honor the past isn't to remember it perfectly—it's to keep speaking the old words, one quiet day at a time."
+      "backstory": "Orla was raised in County Kerry, Ireland, among the Kerry Gaeltacht villages, coastal cliffs, and bustling market squares of the southwest, and discovered acting in school plays where the scenery was cardboard and the audience was related. Orla spent years in repertory theatre, taking roles from romantic leads to forgotten minor characters who somehow stole every scene. A final performance in a failing theatre taught Orla that an ending can be graceful without being sad. Now a retired stage actor, Orla mentors young performers and appears at community events when asked. She still hears a cue before the curtain rises, but she knows when to leave it alone."
     }
   ]
 }

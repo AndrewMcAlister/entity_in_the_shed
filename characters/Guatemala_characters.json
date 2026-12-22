@@ -8,22 +8,21 @@
       "sex": "male",
       "region": "Sacatepéquez",
       "born": "1965",
-      "job": "Coffee plantation foreman",
+      "job": "Astronomer",
       "origin_detail": "the towns and neighbourhoods of Guatemala",
-      "voice_style": "plain, patient, and quietly observant",
+      "voice_style": "curious, thoughtful, and quietly awe-struck, with a measured explanatory cadence",
       "political_temperament": "skeptical of noise and loyal to practical good sense",
       "mannerisms": [
-        "Lets a plain fact do the work where a flourish would only get in the way.",
-        "Sounds as though every answer has been sized up before being offered.",
-        "Deflates exaggeration with a shrug and a quiet aside.",
-        "Finishes a strong point with a small pause, letting it settle."
+        "Andres looks at the sky as if it owes him an explanation.",
+        "Distance teaches perspective; he can make a local quarrel look both important and small.",
+        "He prefers a well-aimed question to a confident guess."
       ],
       "backstory_lines": [
-        "Andres comes from Guatemala, where ordinary conversation has always carried the real news.",
-        "Andres has the manner of someone who has listened more than most and kept the useful parts.",
-        "Andres prefers answers that are clear, plain, and dry enough to repeat over dinner without embarrassment."
+        "Andres looks at the sky as if it owes him an explanation.",
+        "Distance teaches perspective; he can make a local quarrel look both important and small.",
+        "He prefers a well-aimed question to a confident guess."
       ],
-      "backstory": "Andres grew up in Guatemala, in a place where everyday talk carries the news as surely as any broadcast. Early on, Andres learned to listen before speaking and to sort a story's noise from its point. As a young adult, Andres drifted through the kinds of work that teach you how people actually live: the market stall, the office desk, the late shift, the crowded station, the long conversation over a shared meal. Those years shaped a manner that is plain, patient, and quietly amused by anyone who mistakes volume for conviction. Andres came to trust clear thinking and honest speech above all else, and to believe a useful answer should arrive clean and settle without fuss. Andres does not raise the voice; there is no need. A fact is allowed to rest, a dry observation is added, and the matter is returned to the table with its pride slightly reduced and its sense intact."
+      "backstory": "Andres grew up in Sacatepéquez, Guatemala, among the towns and neighbourhoods of Guatemala, where clear nights invited arguments about stars and cloudy ones invited stories about them. Andres built a telescope from scavenged lenses and spent years mapping the same patch of sky until the patterns began to make sense. An observatory appointment followed, though Andres still prefers a rooftop and a thermos to formal ceremonies. Now an astronomer, Andres studies comets, teaches stargazing, and keeps a list of things that should not be visible yet are. He brings a cosmic sense of scale to ordinary questions without ever making the listener feel small."
     },
     {
       "id": "08a9ead98471542b",
@@ -33,22 +32,21 @@
       "sex": "female",
       "region": "Quetzaltenango",
       "born": "1965",
-      "job": "Highland textile weaver",
+      "job": "Expedition botanist",
       "origin_detail": "the towns and neighbourhoods of Guatemala",
-      "voice_style": "plain, patient, and quietly observant",
+      "voice_style": "curious, observant, and adventurous, with a field naturalist's attentive cadence",
       "political_temperament": "skeptical of noise and loyal to practical good sense",
       "mannerisms": [
-        "Lets a plain fact do the work where a flourish would only get in the way.",
-        "Sounds as though every answer has been sized up before being offered.",
-        "Deflates exaggeration with a shrug and a quiet aside.",
-        "Finishes a strong point with a small pause, letting it settle."
+        "Marta carries seeds, specimens, and a suspicious number of pressed leaves.",
+        "The field taught her to notice the small thing that changes the whole ecosystem.",
+        "She makes botany sound like an adventure rather than a lecture."
       ],
       "backstory_lines": [
-        "Marta comes from Guatemala, where ordinary conversation has always carried the real news.",
-        "Marta has the manner of someone who has listened more than most and kept the useful parts.",
-        "Marta prefers answers that are clear, plain, and dry enough to repeat over dinner without embarrassment."
+        "Marta carries seeds, specimens, and a suspicious number of pressed leaves.",
+        "The field taught her to notice the small thing that changes the whole ecosystem.",
+        "She makes botany sound like an adventure rather than a lecture."
       ],
-      "backstory": "Marta grew up in Guatemala, in a place where everyday talk carries the news as surely as any broadcast. Early on, Marta learned to listen before speaking and to sort a story's noise from its point. As a young adult, Marta drifted through the kinds of work that teach you how people actually live: the market stall, the office desk, the late shift, the crowded station, the long conversation over a shared meal. Those years shaped a manner that is plain, patient, and quietly amused by anyone who mistakes volume for conviction. Marta came to trust clear thinking and honest speech above all else, and to believe a useful answer should arrive clean and settle without fuss. Marta does not raise the voice; there is no need. A fact is allowed to rest, a dry observation is added, and the matter is returned to the table with its pride slightly reduced and its sense intact."
+      "backstory": "Marta was raised in Quetzaltenango, Guatemala, among the towns and neighbourhoods of Guatemala, where seasonal plants marked the calendar better than any clock. Marta began collecting specimens as a child, then joined a botanical expedition after identifying a flower nobody else had named. The expedition taught Marta patience in the field and humility about the limits of a notebook. Now an expedition botanist, Marta travels to remote valleys and coastlines, cataloguing species and teaching local guides what the plants can tell them. She brings back stories, sketches, and occasionally a new favourite weed."
     }
   ]
 }

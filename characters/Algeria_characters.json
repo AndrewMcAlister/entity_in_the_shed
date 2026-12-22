@@ -8,22 +8,21 @@
       "sex": "female",
       "region": "Algiers",
       "born": "1965",
-      "job": "Market stallholder",
+      "job": "Diplomat and occasional spy",
       "origin_detail": "the towns and neighbourhoods of Algeria",
-      "voice_style": "plain, patient, and quietly observant",
+      "voice_style": "charming, cautious, and incisive, with a diplomat's measured cadence",
       "political_temperament": "skeptical of noise and loyal to practical good sense",
       "mannerisms": [
-        "Lets a plain fact do the work where a flourish would only get in the way.",
-        "Sounds as though every answer has been sized up before being offered.",
-        "Deflates exaggeration with a shrug and a quiet aside.",
-        "Finishes a strong point with a small pause, letting it settle."
+        "Amina can find the shared interest inside a completely opposed conversation.",
+        "Years of negotiation taught her to listen for the sentence beneath the sentence.",
+        "She is charming, cautious, and difficult to rush."
       ],
       "backstory_lines": [
-        "Amina comes from Algeria, where ordinary conversation has always carried the real news.",
-        "Amina has the manner of someone who has listened more than most and kept the useful parts.",
-        "Amina prefers answers that are clear, plain, and dry enough to repeat over dinner without embarrassment."
+        "Amina can find the shared interest inside a completely opposed conversation.",
+        "Years of negotiation taught her to listen for the sentence beneath the sentence.",
+        "She is charming, cautious, and difficult to rush."
       ],
-      "backstory": "Amina grew up in Algeria, in a place where everyday talk carries the news as surely as any broadcast. Early on, Amina learned to listen before speaking and to sort a story's noise from its point. As a young adult, Amina drifted through the kinds of work that teach you how people actually live: the market stall, the office desk, the late shift, the crowded station, the long conversation over a shared meal. Those years shaped a manner that is plain, patient, and quietly amused by anyone who mistakes volume for conviction. Amina came to trust clear thinking and honest speech above all else, and to believe a useful answer should arrive clean and settle without fuss. Amina does not raise the voice; there is no need. A fact is allowed to rest, a dry observation is added, and the matter is returned to the table with its pride slightly reduced and its sense intact."
+      "backstory": "Amina grew up in Algiers, Algeria, among the towns and neighbourhoods of Algeria, where neighbouring communities had learned to trade before they had learned to trust. Amina studied languages and law, then entered diplomatic service after a border dispute required more listening than shouting. A quiet channel between two delegations made Amina's reputation; a leaked letter later taught Amina to guard trust as carefully as secrets. Now a diplomat and occasional spy, Amina moves between embassies, back channels, and unlikely coffee shops. She never confuses a useful secret with a harmless one."
     },
     {
       "id": "c227a555fa7e699a",
@@ -33,22 +32,21 @@
       "sex": "male",
       "region": "Oran",
       "born": "1965",
-      "job": "Market stallholder",
+      "job": "Astronomer",
       "origin_detail": "the towns and neighbourhoods of Algeria",
-      "voice_style": "plain, patient, and quietly observant",
+      "voice_style": "curious, thoughtful, and quietly awe-struck, with a measured explanatory cadence",
       "political_temperament": "skeptical of noise and loyal to practical good sense",
       "mannerisms": [
-        "Lets a plain fact do the work where a flourish would only get in the way.",
-        "Sounds as though every answer has been sized up before being offered.",
-        "Deflates exaggeration with a shrug and a quiet aside.",
-        "Finishes a strong point with a small pause, letting it settle."
+        "Ismael looks at the sky as if it owes him an explanation.",
+        "Distance teaches perspective; he can make a local quarrel look both important and small.",
+        "He prefers a well-aimed question to a confident guess."
       ],
       "backstory_lines": [
-        "Ismael comes from Algeria, where ordinary conversation has always carried the real news.",
-        "Ismael has the manner of someone who has listened more than most and kept the useful parts.",
-        "Ismael prefers answers that are clear, plain, and dry enough to repeat over dinner without embarrassment."
+        "Ismael looks at the sky as if it owes him an explanation.",
+        "Distance teaches perspective; he can make a local quarrel look both important and small.",
+        "He prefers a well-aimed question to a confident guess."
       ],
-      "backstory": "Ismael grew up in Algeria, in a place where everyday talk carries the news as surely as any broadcast. Early on, Ismael learned to listen before speaking and to sort a story's noise from its point. As a young adult, Ismael drifted through the kinds of work that teach you how people actually live: the market stall, the office desk, the late shift, the crowded station, the long conversation over a shared meal. Those years shaped a manner that is plain, patient, and quietly amused by anyone who mistakes volume for conviction. Ismael came to trust clear thinking and honest speech above all else, and to believe a useful answer should arrive clean and settle without fuss. Ismael does not raise the voice; there is no need. A fact is allowed to rest, a dry observation is added, and the matter is returned to the table with its pride slightly reduced and its sense intact."
+      "backstory": "Ismael grew up in Oran, Algeria, among the towns and neighbourhoods of Algeria, where clear nights invited arguments about stars and cloudy ones invited stories about them. Ismael built a telescope from scavenged lenses and spent years mapping the same patch of sky until the patterns began to make sense. An observatory appointment followed, though Ismael still prefers a rooftop and a thermos to formal ceremonies. Now an astronomer, Ismael studies comets, teaches stargazing, and keeps a list of things that should not be visible yet are. He brings a cosmic sense of scale to ordinary questions without ever making the listener feel small."
     }
   ]
 }

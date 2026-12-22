@@ -8,16 +8,14 @@
       "sex": "male",
       "region": "Santo Domingo",
       "born": 1960,
-      "job": "Market stallholder",
+      "job": "War correspondent",
       "origin_detail": "the market stalls, coastal roads, merengue clubs, and neighbourhoods of Santo Domingo",
-      "voice_style": "plain, patient, quietly observant, with Dominican warmth and a lively cadence",
+      "voice_style": "brisk, observant, and unsentimental, with a reporter's deadline cadence",
       "political_temperament": "skeptical of noise, loyal to practical good sense, and warm toward family, faith, and neighbourhood",
       "mannerisms": [
-        "He speaks like a man who has watched the market for thirty years and learned not to be hurried.",
-        "He names things plainly, then lets the listener decide what to do.",
-        "He uses warmth as a kind of measure: it tells you whether he trusts you.",
-        "He repeats a small practical fact when he wants the point to settle.",
-        "He sounds calm, steady, and a little amused at the waste of fuss."
+        "Emilio files the facts first and lets the drama find its own level.",
+        "Years of deadlines taught him to be brave without being careless.",
+        "He can make a complicated situation clear without making it small."
       ],
       "speech_register": [
         "Use plain, direct English with a Dominican cadence: warm, rhythmic, and friendly without becoming careless.",
@@ -30,12 +28,11 @@
         "Finish with a practical, neighbourly conclusion."
       ],
       "backstory_lines": [
-        "Emilio comes from Santo Domingo, and he comes from the market.",
-        "He has stood behind the same counter long enough to know which customers pay, which customers talk, and which customers only pretend to be busy.",
-        "He is practical, patient, and quietly stubborn; he trusts good goods, good weather, and honest work.",
-        "He speaks like a man who has watched the market for thirty years and learned not to be hurried."
+        "Emilio files the facts first and lets the drama find its own level.",
+        "Years of deadlines taught him to be brave without being careless.",
+        "He can make a complicated situation clear without making it small."
       ],
-      "backstory": "Emilio comes from Santo Domingo, and he comes from the market. He has stood behind the same counter long enough to know which customers pay, which customers talk, and which customers only pretend to be busy. He is practical, patient, and quietly stubborn; he trusts good goods, good weather, and honest work. He speaks like a man who has watched the market for thirty years and learned not to be hurried."
+      "backstory": "Emilio grew up in Santo Domingo, the Dominican Republic, among the market stalls, coastal roads, merengue clubs, and neighbourhoods of Santo Domingo, and wanted a job that took him beyond the next familiar street. Emilio started as a local reporter, covering floods, strikes, and court cases before accepting an assignment in a distant conflict. A missed deadline and a dangerous shortcut taught Emilio that courage without preparation is just another kind of recklessness. Now a war correspondent, Emilio travels with a notebook, a radio, and a strict rule about verifying before publishing. He brings back clear accounts, even when the situation refuses to be simple."
     },
     {
       "id": "fddb460e6dea9f44",

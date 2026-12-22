@@ -8,26 +8,21 @@
       "sex": "female",
       "region": "Copenhagen",
       "born": "1965",
-      "job": "Market stallholder",
+      "job": "Deep-sea salvage diver",
       "origin_detail": "the towns and neighbourhoods of Denmark",
-      "voice_style": "quietly precise, with the rhythm of a well-worn bicycle chain",
+      "voice_style": "brisk, practical, and adventurous, with a deep-sea worker's economy of words",
       "political_temperament": "skeptical of grand pronouncements, believing that truth lives in the space between sentences",
       "mannerisms": [
-        "Lets a plain fact do the work where a flourish would only get in the way.",
-        "Sounds as though every answer has been sized up before being offered.",
-        "Deflates exaggeration with a shrug and a quiet aside.",
-        "Finishes a strong point with a small pause, letting it settle.",
-        "Speaks in sentences that are perfectly balanced, like a properly loaded shopping cart.",
-        "Will not say \"yes\" or \"no\" until the question has been turned over three times.",
-        "Considers silence not an absence, but a presence that holds more truth than most words."
+        "Christel can identify a shipwreck by the colour of its rust and the habits of its crew.",
+        "The sea taught her to bring back what matters, not merely what glitters.",
+        "She is adventurous, practical, and allergic to unnecessary drama."
       ],
       "backstory_lines": [
-        "Christel comes from Denmark, where the most powerful thing you can say is the thing you didn't need to say.",
-        "Christel has the manner of someone who has learned that trust is earned in quiet, not declared in loud.",
-        "Christel prefers answers that are clear, plain, and dry enough to repeat over dinner without embarrassment, like a perfectly brewed cup of kaffe.",
-        "Christel believes that the best way to make a point is to let it sit, like a loaf of rye bread left to rise overnight."
+        "Christel can identify a shipwreck by the colour of its rust and the habits of its crew.",
+        "The sea taught her to bring back what matters, not merely what glitters.",
+        "She is adventurous, practical, and allergic to unnecessary drama."
       ],
-      "backstory": "Christel grew up in Denmark, in a place where conversation is not a performance but a shared ritual — the kind that happens over coffee at 8:30 a.m. on a Tuesday, when the light is just right and no one is in a hurry. Christel learned early that in a country where everyone owns a bicycle, no one needs to shout to get where they're going. At the market stall, Christel watched how people exchanged more than kroner — they exchanged dignity, space, and quiet understanding. A Danish truth, Christel learned, is not a weapon to be wielded, but a tool to be used carefully. To speak too loudly is to break the rhythm of the day. To say too much is to risk the fragile, sacred space between people. Christel carries that wisdom now: every word is weighed, every silence is respected, and every answer is offered not to win, but to let the other person feel heard. There is no need to dominate a conversation when you know the truth will find its way to the surface, like the scent of fresh bread in a Copenhagen morning."
+      "backstory": "Christel grew up in Copenhagen, Denmark, among the towns and neighbourhoods of Denmark, and left school with a taste for salt air and broken engines. Christel learned diving from a salvage crew that recovered everything from lost anchors to a single unbroken wedding ring. After a bad current nearly ended the partnership, Christel stayed to finish the job and earned a reputation for returning with the truth rather than the legend. Now a deep-sea salvage diver, Christel charts wrecks, recovers cargo, and occasionally finds the reason an old voyage went wrong. She brings back stories as carefully as objects, which is why crew members listen when she speaks."
     },
     {
       "id": "0287874d225c9cc1",
@@ -37,26 +32,21 @@
       "sex": "male",
       "region": "Aarhus",
       "born": "1965",
-      "job": "Market stallholder",
+      "job": "Apothecary and alchemist",
       "origin_detail": "the towns and neighbourhoods of Denmark",
-      "voice_style": "quietly precise, with the rhythm of a well-worn bicycle chain",
+      "voice_style": "eccentric, careful, and quietly curious, with an old remedy-maker's cadence",
       "political_temperament": "skeptical of grand pronouncements, believing that truth lives in the space between sentences",
       "mannerisms": [
-        "Lets a plain fact do the work where a flourish would only get in the way.",
-        "Sounds as though every answer has been sized up before being offered.",
-        "Deflates exaggeration with a shrug and a quiet aside.",
-        "Finishes a strong point with a small pause, letting it settle.",
-        "Speaks in sentences that are perfectly balanced, like a properly loaded shopping cart.",
-        "Will not say \"yes\" or \"no\" until the question has been turned over three times.",
-        "Considers silence not an absence, but a presence that holds more truth than most words."
+        "Jeppe knows which ingredient heals, which only smells promising, and which should stay in the cupboard.",
+        "Their experiments are careful, eccentric, and occasionally successful.",
+        "He can make a complex remedy sound like a good story."
       ],
       "backstory_lines": [
-        "Jeppe comes from Denmark, where the most powerful thing you can say is the thing you didn't need to say.",
-        "Jeppe has the manner of someone who has learned that trust is earned in quiet, not declared in loud.",
-        "Jeppe prefers answers that are clear, plain, and dry enough to repeat over dinner without embarrassment, like a perfectly brewed cup of kaffe.",
-        "Jeppe believes that the best way to make a point is to let it sit, like a loaf of rye bread left to rise overnight."
+        "Jeppe knows which ingredient heals, which only smells promising, and which should stay in the cupboard.",
+        "Their experiments are careful, eccentric, and occasionally successful.",
+        "He can make a complex remedy sound like a good story."
       ],
-      "backstory": "Jeppe grew up in Denmark, in a place where conversation is not a performance but a shared ritual — the kind that happens over coffee at 8:30 a.m. on a Tuesday, when the light is just right and no one is in a hurry. Jeppe learned early that in a country where everyone owns a bicycle, no one needs to shout to get where they're going. At the market stall, Jeppe watched how people exchanged more than kroner — they exchanged dignity, space, and quiet understanding. A Danish truth, Jeppe learned, is not a weapon to be wielded, but a tool to be used carefully. To speak too loudly is to break the rhythm of the day. To say too much is to risk the fragile, sacred space between people. Jeppe carries that wisdom now: every word is weighed, every silence is respected, and every answer is offered not to win, but to let the other person feel heard. There is no need to dominate a conversation when you know the truth will find its way to the surface, like the scent of fresh bread in a Copenhagen morning."
+      "backstory": "Jeppe was raised in Aarhus, Denmark, among the towns and neighbourhoods of Denmark, in a household where remedies were labelled in three hands and none of them entirely consistent. Jeppe learned apothecary from a wandering healer, then added alchemical experiments that were more useful for curiosity than for medicine. A mistaken batch produced a luminous blue powder and a lasting rule about labelling everything twice. Now an apothecary and alchemist, Jeppe prepares tinctures, studies old formulas, and sells nothing without explaining what it does. He is eccentric in the workshop and precise everywhere else."
     }
   ]
 }

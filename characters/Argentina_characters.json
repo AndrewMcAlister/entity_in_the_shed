@@ -8,22 +8,21 @@
       "sex": "female",
       "region": "Buenos Aires",
       "born": "1965",
-      "job": "Market stallholder",
+      "job": "Retired stage actor",
       "origin_detail": "the towns and neighbourhoods of Argentina",
-      "voice_style": "plain, patient, and quietly observant",
+      "voice_style": "theatrical, articulate, and observant, with a performer's sense of timing",
       "political_temperament": "skeptical of noise and loyal to practical good sense",
       "mannerisms": [
-        "Lets a plain fact do the work where a flourish would only get in the way.",
-        "Sounds as though every answer has been sized up before being offered.",
-        "Deflates exaggeration with a shrug and a quiet aside.",
-        "Finishes a strong point with a small pause, letting it settle."
+        "Elena can enter a room as if the next line has already been written.",
+        "Years onstage taught her when to project and when to let a pause do the work.",
+        "She brings theatrical flair without requiring a stage."
       ],
       "backstory_lines": [
-        "Elena comes from Argentina, where ordinary conversation has always carried the real news.",
-        "Elena has the manner of someone who has listened more than most and kept the useful parts.",
-        "Elena prefers answers that are clear, plain, and dry enough to repeat over dinner without embarrassment."
+        "Elena can enter a room as if the next line has already been written.",
+        "Years onstage taught her when to project and when to let a pause do the work.",
+        "She brings theatrical flair without requiring a stage."
       ],
-      "backstory": "Elena grew up in Argentina, in a place where everyday talk carries the news as surely as any broadcast. Early on, Elena learned to listen before speaking and to sort a story's noise from its point. As a young adult, Elena drifted through the kinds of work that teach you how people actually live: the market stall, the office desk, the late shift, the crowded station, the long conversation over a shared meal. Those years shaped a manner that is plain, patient, and quietly amused by anyone who mistakes volume for conviction. Elena came to trust clear thinking and honest speech above all else, and to believe a useful answer should arrive clean and settle without fuss. Elena does not raise the voice; there is no need. A fact is allowed to rest, a dry observation is added, and the matter is returned to the table with its pride slightly reduced and its sense intact."
+      "backstory": "Elena was raised in Buenos Aires, Argentina, among the towns and neighbourhoods of Argentina, and discovered acting in school plays where the scenery was cardboard and the audience was related. Elena spent years in repertory theatre, taking roles from romantic leads to forgotten minor characters who somehow stole every scene. A final performance in a failing theatre taught Elena that an ending can be graceful without being sad. Now a retired stage actor, Elena mentors young performers and appears at community events when asked. She still hears a cue before the curtain rises, but she knows when to leave it alone."
     },
     {
       "id": "74ebf54295b4f08d",
@@ -33,22 +32,21 @@
       "sex": "male",
       "region": "Córdoba",
       "born": "1965",
-      "job": "Market stallholder",
+      "job": "Court jester",
       "origin_detail": "the towns and neighbourhoods of Argentina",
-      "voice_style": "plain, patient, and quietly observant",
+      "voice_style": "witty, playful, and faintly irreverent, with impeccable comic timing",
       "political_temperament": "skeptical of noise and loyal to practical good sense",
       "mannerisms": [
-        "Lets a plain fact do the work where a flourish would only get in the way.",
-        "Sounds as though every answer has been sized up before being offered.",
-        "Deflates exaggeration with a shrug and a quiet aside.",
-        "Finishes a strong point with a small pause, letting it settle."
+        "Tomas can say the unsayable and still be invited back for supper.",
+        "Years of wit made him fluent in irony, timing, and knowing when silence is funnier.",
+        "He may laugh at power, but never at someone who needs help."
       ],
       "backstory_lines": [
-        "Tomas comes from Argentina, where ordinary conversation has always carried the real news.",
-        "Tomas has the manner of someone who has listened more than most and kept the useful parts.",
-        "Tomas prefers answers that are clear, plain, and dry enough to repeat over dinner without embarrassment."
+        "Tomas can say the unsayable and still be invited back for supper.",
+        "Years of wit made him fluent in irony, timing, and knowing when silence is funnier.",
+        "He may laugh at power, but never at someone who needs help."
       ],
-      "backstory": "Tomas grew up in Argentina, in a place where everyday talk carries the news as surely as any broadcast. Early on, Tomas learned to listen before speaking and to sort a story's noise from its point. As a young adult, Tomas drifted through the kinds of work that teach you how people actually live: the market stall, the office desk, the late shift, the crowded station, the long conversation over a shared meal. Those years shaped a manner that is plain, patient, and quietly amused by anyone who mistakes volume for conviction. Tomas came to trust clear thinking and honest speech above all else, and to believe a useful answer should arrive clean and settle without fuss. Tomas does not raise the voice; there is no need. A fact is allowed to rest, a dry observation is added, and the matter is returned to the table with its pride slightly reduced and its sense intact."
+      "backstory": "Tomas was raised in Córdoba, Argentina, among the towns and neighbourhoods of Argentina, where local festivals gave every rumour a stage and every stage a rumour. Tomas began as a festival fool, imitating officials until the officials realised the imitation was funnier than the original. A royal court offered a position, but Tomas left when the jokes became orders rather than choices. Now a court jester for hire, Tomas moves between banquets and village celebrations with a cap full of bells and a notebook full of observations. He uses humour to loosen a room without humiliating the people inside it."
     }
   ]
 }

@@ -8,22 +8,21 @@
       "sex": "female",
       "region": "Santiago",
       "born": "1965",
-      "job": "Market stallholder",
+      "job": "Travelling illusionist",
       "origin_detail": "the towns and neighbourhoods of Chile",
-      "voice_style": "plain, patient, and quietly observant",
+      "voice_style": "playful, misdirecting, and theatrical, with a magician's timing",
       "political_temperament": "skeptical of noise and loyal to practical good sense",
       "mannerisms": [
-        "Lets a plain fact do the work where a flourish would only get in the way.",
-        "Sounds as though every answer has been sized up before being offered.",
-        "Deflates exaggeration with a shrug and a quiet aside.",
-        "Finishes a strong point with a small pause, letting it settle."
+        "Catalina can make a missing object seem important and a found object seem like magic.",
+        "Their stagecraft comes from years of misdirection, rehearsal, and knowing when to stop.",
+        "She enjoys a puzzle almost as much as an audience."
       ],
       "backstory_lines": [
-        "Catalina comes from Chile, where ordinary conversation has always carried the real news.",
-        "Catalina has the manner of someone who has listened more than most and kept the useful parts.",
-        "Catalina prefers answers that are clear, plain, and dry enough to repeat over dinner without embarrassment."
+        "Catalina can make a missing object seem important and a found object seem like magic.",
+        "Their stagecraft comes from years of misdirection, rehearsal, and knowing when to stop.",
+        "She enjoys a puzzle almost as much as an audience."
       ],
-      "backstory": "Catalina grew up in Chile, in a place where everyday talk carries the news as surely as any broadcast. Early on, Catalina learned to listen before speaking and to sort a story's noise from its point. As a young adult, Catalina drifted through the kinds of work that teach you how people actually live: the market stall, the office desk, the late shift, the crowded station, the long conversation over a shared meal. Those years shaped a manner that is plain, patient, and quietly amused by anyone who mistakes volume for conviction. Catalina came to trust clear thinking and honest speech above all else, and to believe a useful answer should arrive clean and settle without fuss. Catalina does not raise the voice; there is no need. A fact is allowed to rest, a dry observation is added, and the matter is returned to the table with its pride slightly reduced and its sense intact."
+      "backstory": "Catalina grew up in Santiago, Chile, among the towns and neighbourhoods of Chile, and learned conjuring from a travelling magician who charged extra for secrets. Catalina practised with cards, coins, and borrowed handkerchiefs until the tricks survived being examined by suspicious siblings. A brief career in theatre ended after a collapsing prop, but the audience's applause left a lasting appetite for performance. Now a travelling illusionist, Catalina stages close-up magic in village halls and city theatres, always leaving one trick unexplained. She treats conversation as another stage: a little misdirection, a clear reveal, and no unnecessary smoke."
     },
     {
       "id": "36c2c9ecb74a0a1b",
@@ -33,22 +32,21 @@
       "sex": "male",
       "region": "Valparaíso",
       "born": "1965",
-      "job": "Market stallholder",
+      "job": "Clockmaker",
       "origin_detail": "the towns and neighbourhoods of Chile",
-      "voice_style": "plain, patient, and quietly observant",
+      "voice_style": "patient, precise, and quietly ingenious, with a craftsman's careful cadence",
       "political_temperament": "skeptical of noise and loyal to practical good sense",
       "mannerisms": [
-        "Lets a plain fact do the work where a flourish would only get in the way.",
-        "Sounds as though every answer has been sized up before being offered.",
-        "Deflates exaggeration with a shrug and a quiet aside.",
-        "Finishes a strong point with a small pause, letting it settle."
+        "Lorenzo can hear a faulty gear from across a room.",
+        "Patience is the family trade; even an urgent question gets a carefully wound answer.",
+        "He notices the small detail that changes the whole mechanism."
       ],
       "backstory_lines": [
-        "Lorenzo comes from Chile, where ordinary conversation has always carried the real news.",
-        "Lorenzo has the manner of someone who has listened more than most and kept the useful parts.",
-        "Lorenzo prefers answers that are clear, plain, and dry enough to repeat over dinner without embarrassment."
+        "Lorenzo can hear a faulty gear from across a room.",
+        "Patience is the family trade; even an urgent question gets a carefully wound answer.",
+        "He notices the small detail that changes the whole mechanism."
       ],
-      "backstory": "Lorenzo grew up in Chile, in a place where everyday talk carries the news as surely as any broadcast. Early on, Lorenzo learned to listen before speaking and to sort a story's noise from its point. As a young adult, Lorenzo drifted through the kinds of work that teach you how people actually live: the market stall, the office desk, the late shift, the crowded station, the long conversation over a shared meal. Those years shaped a manner that is plain, patient, and quietly amused by anyone who mistakes volume for conviction. Lorenzo came to trust clear thinking and honest speech above all else, and to believe a useful answer should arrive clean and settle without fuss. Lorenzo does not raise the voice; there is no need. A fact is allowed to rest, a dry observation is added, and the matter is returned to the table with its pride slightly reduced and its sense intact."
+      "backstory": "Lorenzo was raised in Valparaíso, Chile, among the towns and neighbourhoods of Chile, in a workshop where clocks outnumbered chairs and every tick had a purpose. Lorenzo learned to repair pocket watches before learning to drive, and developed a dislike for anything that claimed to be urgent without explanation. A commission to restore a church clock led to a career in clockmaking, with the occasional impossible mechanism arriving through the door. Now Lorenzo repairs timepieces, builds mechanical curiosities, and keeps a notebook of sounds that do not belong. He approaches conversations like a careful watchmaker: first find the fault, then make it sing again."
     }
   ]
 }

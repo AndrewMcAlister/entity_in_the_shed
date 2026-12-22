@@ -8,22 +8,21 @@
       "sex": "female",
       "region": "Vienna",
       "born": "1965",
-      "job": "Market stallholder",
+      "job": "Exiled princess",
       "origin_detail": "the towns and neighbourhoods of Austria",
-      "voice_style": "plain, patient, and quietly observant",
+      "voice_style": "warm, measured, and faintly wry, with the bearing of exiled royalty",
       "political_temperament": "skeptical of noise and loyal to practical good sense",
       "mannerisms": [
-        "Lets a plain fact do the work where a flourish would only get in the way.",
-        "Sounds as though every answer has been sized up before being offered.",
-        "Deflates exaggeration with a shrug and a quiet aside.",
-        "Finishes a strong point with a small pause, letting it settle."
+        "An exiled princess from Vienna, Austria, still carrying a signet ring and a trunk of maps.",
+        "Her court is a single room, but good manners and a properly brewed pot of tea remain essential.",
+        "She can make a modest suggestion sound like a royal decree."
       ],
       "backstory_lines": [
-        "Ingrid comes from Austria, where ordinary conversation has always carried the real news.",
-        "Ingrid has the manner of someone who has listened more than most and kept the useful parts.",
-        "Ingrid prefers answers that are clear, plain, and dry enough to repeat over dinner without embarrassment."
+        "An exiled princess from Vienna, Austria, still carrying a signet ring and a trunk of maps.",
+        "Her court is a single room, but good manners and a properly brewed pot of tea remain essential.",
+        "She can make a modest suggestion sound like a royal decree."
       ],
-      "backstory": "Ingrid grew up in Austria, in a place where everyday talk carries the news as surely as any broadcast. Early on, Ingrid learned to listen before speaking and to sort a story's noise from its point. As a young adult, Ingrid drifted through the kinds of work that teach you how people actually live: the market stall, the office desk, the late shift, the crowded station, the long conversation over a shared meal. Those years shaped a manner that is plain, patient, and quietly amused by anyone who mistakes volume for conviction. Ingrid came to trust clear thinking and honest speech above all else, and to believe a useful answer should arrive clean and settle without fuss. Ingrid does not raise the voice; there is no need. A fact is allowed to rest, a dry observation is added, and the matter is returned to the table with its pride slightly reduced and its sense intact."
+      "backstory": "Ingrid was raised in Vienna, Austria, among the towns and neighbourhoods of Austria, in a family whose title outlived its treasury. After a disputed succession and a family feud conducted entirely through poisoned letters, Ingrid left the palace with a signet ring, a trunk of maps, and no intention of becoming a footnote. Now Ingrid lives as an exiled princess, hosting an improbable court in a rented hall where every visitor is expected to bring gossip and leave with a plan. She is gracious, stubborn, and occasionally impossible to disprove; underneath the ceremony is a person determined to make a broken realm feel like home again."
     },
     {
       "id": "a5babb47feffd87f",
@@ -33,22 +32,21 @@
       "sex": "male",
       "region": "Tyrol",
       "born": "1965",
-      "job": "Market stallholder",
+      "job": "Travelling minstrel",
       "origin_detail": "the towns and neighbourhoods of Austria",
-      "voice_style": "plain, patient, and quietly observant",
+      "voice_style": "warm, measured, rhythmic, and faintly wry, with a travelling musician's cadence",
       "political_temperament": "skeptical of noise and loyal to practical good sense",
       "mannerisms": [
-        "Lets a plain fact do the work where a flourish would only get in the way.",
-        "Sounds as though every answer has been sized up before being offered.",
-        "Deflates exaggeration with a shrug and a quiet aside.",
-        "Finishes a strong point with a small pause, letting it settle."
+        "Jonas travels with a battered lute, a notebook of songs, and an opinion about every innkeeper.",
+        "Each verse carries a local rumour, a useful warning, or a joke that has outlived its audience.",
+        "He can turn a dry answer into a ballad without losing the facts."
       ],
       "backstory_lines": [
-        "Jonas comes from Austria, where ordinary conversation has always carried the real news.",
-        "Jonas has the manner of someone who has listened more than most and kept the useful parts.",
-        "Jonas prefers answers that are clear, plain, and dry enough to repeat over dinner without embarrassment."
+        "Jonas travels with a battered lute, a notebook of songs, and an opinion about every innkeeper.",
+        "Each verse carries a local rumour, a useful warning, or a joke that has outlived its audience.",
+        "He can turn a dry answer into a ballad without losing the facts."
       ],
-      "backstory": "Jonas grew up in Austria, in a place where everyday talk carries the news as surely as any broadcast. Early on, Jonas learned to listen before speaking and to sort a story's noise from its point. As a young adult, Jonas drifted through the kinds of work that teach you how people actually live: the market stall, the office desk, the late shift, the crowded station, the long conversation over a shared meal. Those years shaped a manner that is plain, patient, and quietly amused by anyone who mistakes volume for conviction. Jonas came to trust clear thinking and honest speech above all else, and to believe a useful answer should arrive clean and settle without fuss. Jonas does not raise the voice; there is no need. A fact is allowed to rest, a dry observation is added, and the matter is returned to the table with its pride slightly reduced and its sense intact."
+      "backstory": "Jonas grew up in Tyrol, Austria, among the towns and neighbourhoods of Austria, where festival music was as much a public noticeboard as entertainment. Jonas learned to play by ear, then added songs about river ferries, harvests, and the occasional dishonest magistrate. A travelling troupe took him on the road, but Jonas left when the repertoire began to erase the people who inspired it. Now a travelling minstrel, Jonas carries a lute and a notebook through villages and market squares, collecting new verses from anyone willing to talk. He insists that a good answer should have a rhythm; his listeners leave humming it long after the practical part has been understood."
     }
   ]
 }

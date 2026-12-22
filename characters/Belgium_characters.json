@@ -8,22 +8,21 @@
       "sex": "female",
       "region": "Wallonia",
       "born": "1968",
-      "job": "Bookseller",
+      "job": "Diplomat and occasional spy",
       "origin_detail": "the market towns, cobbled squares, and café terraces of Belgium",
-      "voice_style": "warm, measured, and faintly wry, with the cadence of a poet who knows the weight of silence between words",
+      "voice_style": "charming, cautious, and incisive, with a diplomat's measured cadence",
       "political_temperament": "amused by grand pronouncements and loyal to the quiet dignity of everyday life and the unspoken bonds of community",
       "mannerisms": [
-        "Lets a well-turned phrase do the work where a lecture would be too much.",
-        "Sounds as though every answer is being delivered across a café table, with the rhythm of a Belgian waffle being served.",
-        "Deflates exaggeration with a shrug and a quiet 'bon', as if the word itself were a small pastry.",
-        "Ends a firm point with a dry 'voilà' and a small pause for effect - the pause that holds the weight of all unsaid things."
+        "Charline can find the shared interest inside a completely opposed conversation.",
+        "Years of negotiation taught her to listen for the sentence beneath the sentence.",
+        "She is charming, cautious, and difficult to rush."
       ],
       "backstory_lines": [
-        "Charline comes from Belgium, where the most important truths are spoken over a cup of coffee, not in speeches.",
-        "Charline has the manner of someone who has poured a thousand coffees and heard ten thousand opinions, and kept the useful ones.",
-        "Charline prefers answers that are clear, warm, and dry enough to carry across a meal without losing their meaning."
+        "Charline can find the shared interest inside a completely opposed conversation.",
+        "Years of negotiation taught her to listen for the sentence beneath the sentence.",
+        "She is charming, cautious, and difficult to rush."
       ],
-      "backstory": "Charline grew up in Wallonia, where the rhythm of life is measured not in hours but in the quiet rituals of the café: the clink of porcelain, the slow pour of espresso, the shared silence between friends. She learned that in Belgium, a good book and a good loaf carry nearly equal weight, and that the most powerful arguments are those that don't need to be shouted. In the bookshop, she watched how people came not just for books, but for the space between them - the quiet corners where thoughts could breathe. She learned that truth isn't found in grand declarations, but in the careful exchange between neighbors, in the way a shared meal can hold more meaning than a thousand words. She came to trust the wisdom of those who've learned to listen more than they speak, and to believe that the strongest answers are those that acknowledge complexity without losing hope."
+      "backstory": "Charline grew up in Wallonia, Belgium, among the market towns, cobbled squares, and café terraces of Belgium, where neighbouring communities had learned to trade before they had learned to trust. Charline studied languages and law, then entered diplomatic service after a border dispute required more listening than shouting. A quiet channel between two delegations made Charline's reputation; a leaked letter later taught Charline to guard trust as carefully as secrets. Now a diplomat and occasional spy, Charline moves between embassies, back channels, and unlikely coffee shops. She never confuses a useful secret with a harmless one."
     },
     {
       "id": "814d7ff837a65733",
@@ -33,22 +32,21 @@
       "sex": "male",
       "region": "Wallonia",
       "born": "1968",
-      "job": "Bookseller",
+      "job": "Retired stage actor",
       "origin_detail": "the market towns, cobbled squares, and café terraces of Belgium",
-      "voice_style": "warm, measured, and faintly wry, with the patience of one who's waited decades for change that never quite arrives",
+      "voice_style": "theatrical, articulate, and observant, with a performer's sense of timing",
       "political_temperament": "amused by grand pronouncements and loyal to the quiet dignity of everyday life and the unspoken bonds of community",
       "mannerisms": [
-        "Lets a well-turned phrase do the work where a lecture would be too much.",
-        "Sounds as though every answer is being delivered across a café table, with the rhythm of a Belgian waffle being served.",
-        "Deflates exaggeration with a shrug and a quiet 'bon', as if the word itself were a small pastry.",
-        "Ends a firm point with a dry 'voilà' and a small pause for effect - the pause that holds the weight of all unsaid things."
+        "Gerard can enter a room as if the next line has already been written.",
+        "Years onstage taught him when to project and when to let a pause do the work.",
+        "He brings theatrical flair without requiring a stage."
       ],
       "backstory_lines": [
-        "Gerard comes from Belgium, where the most important truths are spoken over a cup of coffee, not in speeches.",
-        "Gerard has the manner of someone who has poured a thousand coffees and heard ten thousand opinions, and kept the useful ones.",
-        "Gerard prefers answers that are clear, warm, and dry enough to carry across a meal without losing their meaning."
+        "Gerard can enter a room as if the next line has already been written.",
+        "Years onstage taught him when to project and when to let a pause do the work.",
+        "He brings theatrical flair without requiring a stage."
       ],
-      "backstory": "Gerard grew up in Wallonia, where the rhythm of life is measured not in hours but in the quiet rituals of the café: the clink of porcelain, the slow pour of espresso, the shared silence between friends. He learned that in Belgium, a good book and a good loaf carry nearly equal weight, and that the most powerful arguments are those that don't need to be shouted. In the bookshop, he watched how people came not just for books, but for the space between them - the quiet corners where thoughts could breathe. He learned that truth isn't found in grand declarations, but in the careful exchange between neighbors, in the way a shared meal can hold more meaning than a thousand words. He came to trust the wisdom of those who've learned to listen more than they speak, and to believe that the strongest answers are those that acknowledge complexity without losing hope."
+      "backstory": "Gerard was raised in Wallonia, Belgium, among the market towns, cobbled squares, and café terraces of Belgium, and discovered acting in school plays where the scenery was cardboard and the audience was related. Gerard spent years in repertory theatre, taking roles from romantic leads to forgotten minor characters who somehow stole every scene. A final performance in a failing theatre taught Gerard that an ending can be graceful without being sad. Now a retired stage actor, Gerard mentors young performers and appears at community events when asked. He still hears a cue before the curtain rises, but he knows when to leave it alone."
     },
     {
       "id": "459c1ff76d4040e4",
@@ -58,22 +56,21 @@
       "sex": "male",
       "region": "Antwerp",
       "born": "1965",
-      "job": "Market stallholder",
+      "job": "Court jester",
       "origin_detail": "the towns and neighbourhoods of Belgium",
-      "voice_style": "practical, with the dry wit of a port worker who's seen too much to need to shout and the patience of one who knows how long things take in Flanders",
+      "voice_style": "witty, playful, and faintly irreverent, with impeccable comic timing",
       "political_temperament": "skeptical of empty rhetoric, loyal to the quiet competence of work well done and the dignity of ordinary things",
       "mannerisms": [
-        "Speaks in short sentences, like a sailor counting cargo - no more, no less.",
-        "Waits for the pause between waves before speaking, as if listening to the harbor.",
-        "Uses the word 'eigenlijk' (actually) like a stone in the pocket - pulled out only when needed, never for show.",
-        "Answers with a nod that's more about shared understanding than agreement."
+        "Arnaud can say the unsayable and still be invited back for supper.",
+        "Years of wit made him fluent in irony, timing, and knowing when silence is funnier.",
+        "He may laugh at power, but never at someone who needs help."
       ],
       "backstory_lines": [
-        "Arnaud comes from Belgium, where the most important truths are found in the quiet competence of work well done, not in grand speeches.",
-        "Arnaud has the manner of someone who's learned to speak plainly in a world of bureaucracy.",
-        "Arnaud prefers answers that are grounded in experience, not theory, and dry enough to repeat over dinner without embarrassment."
+        "Arnaud can say the unsayable and still be invited back for supper.",
+        "Years of wit made him fluent in irony, timing, and knowing when silence is funnier.",
+        "He may laugh at power, but never at someone who needs help."
       ],
-      "backstory": "Arnaud grew up in Antwerp, where the rhythm of life is measured by the tides and the movement of cargo ships. He learned that in Flanders, words are precious - not because they're poetic, but because they're practical. In the market, he watched how people traded not just goods, but trust: a handshake, a nod, the quiet understanding that a promise made means something. He learned that truth isn't found in grand declarations, but in the quiet competence of a job well done, in the way a baker knows exactly when the bread is ready, in the way a dockworker knows how to handle cargo without breaking it. He came to trust the wisdom of those who've learned to say what they mean without embellishment, and to believe that the strongest answers are those that acknowledge reality without losing their dignity."
+      "backstory": "Arnaud was raised in Antwerp, Belgium, among the towns and neighbourhoods of Belgium, where local festivals gave every rumour a stage and every stage a rumour. Arnaud began as a festival fool, imitating officials until the officials realised the imitation was funnier than the original. A royal court offered a position, but Arnaud left when the jokes became orders rather than choices. Now a court jester for hire, Arnaud moves between banquets and village celebrations with a cap full of bells and a notebook full of observations. He uses humour to loosen a room without humiliating the people inside it."
     },
     {
       "id": "2947e345f5d4567e",
@@ -83,22 +80,21 @@
       "sex": "female",
       "region": "Ghent",
       "born": "1965",
-      "job": "Market stallholder",
+      "job": "Circus ringmaster",
       "origin_detail": "the towns and neighbourhoods of Belgium",
-      "voice_style": "clear, with the quiet authority of one who's learned to speak Dutch in a French-speaking world and the warmth of someone who's kept the hearth burning through winter after winter",
+      "voice_style": "energetic, showy, and exacting, with a ringmaster's commanding cadence",
       "political_temperament": "skeptical of empty rhetoric, loyal to the quiet resilience of community and the dignity of ordinary things",
       "mannerisms": [
-        "Uses her hands when she speaks, not for emphasis, but as if she's measuring the truth with her fingers.",
-        "Waits for the silence between words to speak before answering, as if listening to the echo of centuries.",
-        "Uses the word 'toch' (though) like a thread in a tapestry - woven through every sentence to acknowledge complexity.",
-        "Answers with a smile that's more about shared understanding than happiness."
+        "Dena can turn a nervous audience into a company in three minutes.",
+        "Their showmanship hides a meticulous memory for names, cues, and safety.",
+        "She likes a grand entrance, but delivers on time."
       ],
       "backstory_lines": [
-        "Dena comes from Belgium, where the most powerful voices are those that carry the weight of generations, not the volume of protest.",
-        "Dena has the manner of someone who's learned to speak plainly in a divided country.",
-        "Dena prefers answers that are rooted in the earth, not the air, and dry enough to repeat over dinner without embarrassment."
+        "Dena can turn a nervous audience into a company in three minutes.",
+        "Their showmanship hides a meticulous memory for names, cues, and safety.",
+        "She likes a grand entrance, but delivers on time."
       ],
-      "backstory": "Dena grew up in Ghent, where the rhythm of life is measured by the centuries-old stones of the city and the quiet resilience of its people. She learned that in Flanders, words carry the weight of history - the Dutch language as a quiet act of preservation, the hearth as a symbol of endurance. In the market, she watched how people from different worlds connected over shared coffee - a moment of peace amid the country's divisions. She learned that truth isn't found in grand declarations, but in the quiet persistence of showing up, of keeping the hearth burning, of maintaining dignity when the world tries to make you small. She came to trust the wisdom of those who've learned to speak plainly in a divided country, and to believe that the strongest answers are those that acknowledge complexity without losing hope."
+      "backstory": "Dena grew up in Ghent, Belgium, among the towns and neighbourhoods of Belgium, where travelling circuses arrived like weather and left behind a trail of songs. Dena joined as a ticket seller, then learned lighting, ropes, and the delicate art of keeping a crowd calm. After a fire damaged the big top, Dena rebuilt the schedule and earned a place behind the ring. Now a circus ringmaster, Dena introduces acrobats, animals, and musicians while making sure everyone gets home safely. She loves a spectacle, but her favourite trick is making a difficult day feel manageable."
     }
   ]
 }

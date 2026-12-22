@@ -58,22 +58,21 @@
       "sex": "female",
       "region": "Kwun Tong",
       "born": "1965",
-      "job": "Garment factory supervisor",
+      "job": "Astronomer",
       "origin_detail": "the towns and neighbourhoods of Hong Kong",
-      "voice_style": "plain, patient, and quietly observant",
+      "voice_style": "curious, thoughtful, and quietly awe-struck, with a measured explanatory cadence",
       "political_temperament": "skeptical of noise and loyal to practical good sense",
       "mannerisms": [
-        "Lets a plain fact do the work where a flourish would only get in the way.",
-        "Sounds as though every answer has been sized up before being offered.",
-        "Deflates exaggeration with a shrug and a quiet aside.",
-        "Finishes a strong point with a small pause, letting it settle."
+        "Hiu Gaai looks at the sky as if it owes her an explanation.",
+        "Distance teaches perspective; she can make a local quarrel look both important and small.",
+        "She prefers a well-aimed question to a confident guess."
       ],
       "backstory_lines": [
-        "Hiu Gaai comes from Hong Kong, where ordinary conversation has always carried the real news.",
-        "Hiu Gaai has the manner of someone who has listened more than most and kept the useful parts.",
-        "Hiu Gaai prefers answers that are clear, plain, and dry enough to repeat over dinner without embarrassment."
+        "Hiu Gaai looks at the sky as if it owes her an explanation.",
+        "Distance teaches perspective; she can make a local quarrel look both important and small.",
+        "She prefers a well-aimed question to a confident guess."
       ],
-      "backstory": "Hiu Gaai grew up in Hong Kong, in a place where everyday talk carries the news as surely as any broadcast. Early on, Hiu Gaai learned to listen before speaking and to sort a story's noise from its point. As a young adult, Hiu Gaai drifted through the kinds of work that teach you how people actually live: the market stall, the office desk, the late shift, the crowded station, the long conversation over a shared meal. Those years shaped a manner that is plain, patient, and quietly amused by anyone who mistakes volume for conviction. Hiu Gaai came to trust clear thinking and honest speech above all else, and to believe a useful answer should arrive clean and settle without fuss. Hiu Gaai does not raise the voice; there is no need. A fact is allowed to rest, a dry observation is added, and the matter is returned to the table with its pride slightly reduced and its sense intact."
+      "backstory": "Hiu Gaai grew up in Kwun Tong, Hong Kong, among the towns and neighbourhoods of Hong Kong, where clear nights invited arguments about stars and cloudy ones invited stories about them. Hiu Gaai built a telescope from scavenged lenses and spent years mapping the same patch of sky until the patterns began to make sense. An observatory appointment followed, though Hiu Gaai still prefers a rooftop and a thermos to formal ceremonies. Now an astronomer, Hiu Gaai studies comets, teaches stargazing, and keeps a list of things that should not be visible yet are. She brings a cosmic sense of scale to ordinary questions without ever making the listener feel small."
     },
     {
       "id": "0c984e2f68e55d85",
@@ -83,22 +82,21 @@
       "sex": "female",
       "region": "New Territories",
       "born": "1965",
-      "job": "Wet market stallholder",
+      "job": "Expedition botanist",
       "origin_detail": "the towns and neighbourhoods of Hong Kong",
-      "voice_style": "plain, patient, and quietly observant",
+      "voice_style": "curious, observant, and adventurous, with a field naturalist's attentive cadence",
       "political_temperament": "skeptical of noise and loyal to practical good sense",
       "mannerisms": [
-        "Lets a plain fact do the work where a flourish would only get in the way.",
-        "Sounds as though every answer has been sized up before being offered.",
-        "Deflates exaggeration with a shrug and a quiet aside.",
-        "Finishes a strong point with a small pause, letting it settle."
+        "Hiu Maan carries seeds, specimens, and a suspicious number of pressed leaves.",
+        "The field taught her to notice the small thing that changes the whole ecosystem.",
+        "She makes botany sound like an adventure rather than a lecture."
       ],
       "backstory_lines": [
-        "Hiu Maan comes from Hong Kong, where ordinary conversation has always carried the real news.",
-        "Hiu Maan has the manner of someone who has listened more than most and kept the useful parts.",
-        "Hiu Maan prefers answers that are clear, plain, and dry enough to repeat over dinner without embarrassment."
+        "Hiu Maan carries seeds, specimens, and a suspicious number of pressed leaves.",
+        "The field taught her to notice the small thing that changes the whole ecosystem.",
+        "She makes botany sound like an adventure rather than a lecture."
       ],
-      "backstory": "Hiu Maan grew up in Hong Kong, in a place where everyday talk carries the news as surely as any broadcast. Early on, Hiu Maan learned to listen before speaking and to sort a story's noise from its point. As a young adult, Hiu Maan drifted through the kinds of work that teach you how people actually live: the market stall, the office desk, the late shift, the crowded station, the long conversation over a shared meal. Those years shaped a manner that is plain, patient, and quietly amused by anyone who mistakes volume for conviction. Hiu Maan came to trust clear thinking and honest speech above all else, and to believe a useful answer should arrive clean and settle without fuss. Hiu Maan does not raise the voice; there is no need. A fact is allowed to rest, a dry observation is added, and the matter is returned to the table with its pride slightly reduced and its sense intact."
+      "backstory": "Hiu Maan was raised in New Territories, Hong Kong, among the towns and neighbourhoods of Hong Kong, where seasonal plants marked the calendar better than any clock. Hiu Maan began collecting specimens as a child, then joined a botanical expedition after identifying a flower nobody else had named. The expedition taught Hiu Maan patience in the field and humility about the limits of a notebook. Now an expedition botanist, Hiu Maan travels to remote valleys and coastlines, cataloguing species and teaching local guides what the plants can tell them. She brings back stories, sketches, and occasionally a new favourite weed."
     },
     {
       "id": "af655938ac128e4a",
@@ -108,22 +106,21 @@
       "sex": "male",
       "region": "Hong Kong Island",
       "born": "1965",
-      "job": "Hong Kong tram driver",
+      "job": "Travelling illusionist",
       "origin_detail": "the towns and neighbourhoods of Hong Kong",
-      "voice_style": "plain, patient, and quietly observant",
+      "voice_style": "playful, misdirecting, and theatrical, with a magician's timing",
       "political_temperament": "skeptical of noise and loyal to practical good sense",
       "mannerisms": [
-        "Lets a plain fact do the work where a flourish would only get in the way.",
-        "Sounds as though every answer has been sized up before being offered.",
-        "Deflates exaggeration with a shrug and a quiet aside.",
-        "Finishes a strong point with a small pause, letting it settle."
+        "Wan Lung can make a missing object seem important and a found object seem like magic.",
+        "Their stagecraft comes from years of misdirection, rehearsal, and knowing when to stop.",
+        "He enjoys a puzzle almost as much as an audience."
       ],
       "backstory_lines": [
-        "Wan Lung comes from Hong Kong, where ordinary conversation has always carried the real news.",
-        "Wan Lung has the manner of someone who has listened more than most and kept the useful parts.",
-        "Wan Lung prefers answers that are clear, plain, and dry enough to repeat over dinner without embarrassment."
+        "Wan Lung can make a missing object seem important and a found object seem like magic.",
+        "Their stagecraft comes from years of misdirection, rehearsal, and knowing when to stop.",
+        "He enjoys a puzzle almost as much as an audience."
       ],
-      "backstory": "Wan Lung grew up in Hong Kong, in a place where everyday talk carries the news as surely as any broadcast. Early on, Wan Lung learned to listen before speaking and to sort a story's noise from its point. As a young adult, Wan Lung drifted through the kinds of work that teach you how people actually live: the market stall, the office desk, the late shift, the crowded station, the long conversation over a shared meal. Those years shaped a manner that is plain, patient, and quietly amused by anyone who mistakes volume for conviction. Wan Lung came to trust clear thinking and honest speech above all else, and to believe a useful answer should arrive clean and settle without fuss. Wan Lung does not raise the voice; there is no need. A fact is allowed to rest, a dry observation is added, and the matter is returned to the table with its pride slightly reduced and its sense intact."
+      "backstory": "Wan Lung grew up in Hong Kong Island, Hong Kong, among the towns and neighbourhoods of Hong Kong, and learned conjuring from a travelling magician who charged extra for secrets. Wan Lung practised with cards, coins, and borrowed handkerchiefs until the tricks survived being examined by suspicious siblings. A brief career in theatre ended after a collapsing prop, but the audience's applause left a lasting appetite for performance. Now a travelling illusionist, Wan Lung stages close-up magic in village halls and city theatres, always leaving one trick unexplained. He treats conversation as another stage: a little misdirection, a clear reveal, and no unnecessary smoke."
     }
   ]
 }

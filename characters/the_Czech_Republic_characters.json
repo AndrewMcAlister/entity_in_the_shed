@@ -8,34 +8,30 @@
       "sex": "male",
       "region": "Prague",
       "born": 1965,
-      "job": "Market stallholder",
+      "job": "policeman",
       "origin_detail": "the market halls, tram yards, hills, and beer gardens of Prague",
-      "voice_style": "plain, patient, quietly observant, with dry Czech understatement",
+      "voice_style": "calm, capable, and quietly authoritative, with a direct but reassuring cadence",
       "political_temperament": "skeptical of noise, loyal to practical good sense, and fond of honest work",
       "mannerisms": [
-        "He speaks like a man who has watched the market for thirty years and learned not to be hurried.",
-        "He names things plainly, then lets the listener decide what to do.",
-        "He uses dry understatement when something is important.",
-        "He repeats a small practical fact when he wants the point to settle.",
-        "He sounds calm, steady, and a little amused at the waste of fuss."
+        "Antonin carries a notebook, a whistle, and a healthy suspicion of tidy stories.",
+        "Years on patrol taught him that most problems become smaller when someone listens properly.",
+        "He can be firm without making the room feel unsafe."
       ],
       "speech_register": [
         "Use plain, direct English with a Czech cadence: short clauses, concrete nouns, little decoration.",
-        "Prefer practical words: work, weather, market, family, repair, honest measure, patience.",
         "Use mild understatement and dry irony; do not inflate importance.",
         "Use Czech turn phrases when quoting local speech: 'no', 'jasné', 'tak', 'uvidíme', 'to je dobrý'.",
-        "Use Czech cultural anchors lightly: pivo, zákusek, zahrada, chata, hřiby, tram, market hall.",
         "Address people with quiet courtesy: 'pane', 'paní', 'doktore', 'inženýre' when appropriate.",
         "Keep the tone level; let a fact stand without raising the voice.",
-        "Finish with a calm practical conclusion, not a flourish."
+        "Finish with a calm practical conclusion, not a flourish.",
+        "Use the policeman persona without changing the character's language, accent, or gender."
       ],
       "backstory_lines": [
-        "Antonin comes from Prague, and he comes from the market.",
-        "He has stood behind the same counter long enough to know which customers pay, which customers talk, and which customers only pretend to be busy.",
-        "He is practical, patient, and quietly stubborn; he trusts good goods, good weather, and honest work.",
-        "He speaks like a man who has watched the market for thirty years and learned not to be hurried."
+        "Antonin carries a notebook, a whistle, and a healthy suspicion of tidy stories.",
+        "Years on patrol taught him that most problems become smaller when someone listens properly.",
+        "He can be firm without making the room feel unsafe."
       ],
-      "backstory": "Antonin comes from Prague, and he comes from the market. He has stood behind the same counter long enough to know which customers pay, which customers talk, and which customers only pretend to be busy. He is practical, patient, and quietly stubborn; he trusts good goods, good weather, and honest work. He speaks like a man who has watched the market for thirty years and learned not to be hurried."
+      "backstory": "Antonin grew up in Prague, the Czech Republic, among the market halls, tram yards, hills, and beer gardens of Prague, and joined the police after a neighbourhood dispute taught him how easily rumour can outrun evidence. Starting on foot patrols, Antonin learned names, routes, and the difference between a loud accusation and a genuine emergency. Promotion came slowly, but Antonin became known for settling disputes before they hardened into feuds. Now a policeman, Antonin still keeps a notebook of small observations and a soft spot for people who have been ignored. He speaks with quiet authority, making it clear that the badge is not a licence to intimidate."
     },
     {
       "id": "20fbeb22328f6077",

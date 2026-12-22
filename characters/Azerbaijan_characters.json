@@ -8,22 +8,21 @@
       "sex": "male",
       "region": "Nakhchivan",
       "born": "1965",
-      "job": "Bazaar stallholder",
+      "job": "Contortionist",
       "origin_detail": "the towns and neighbourhoods of Azerbaijan",
-      "voice_style": "plain, patient, and quietly observant",
+      "voice_style": "playful, precise, and theatrical, with the poise of a lifelong performer",
       "political_temperament": "skeptical of noise and loyal to practical good sense",
       "mannerisms": [
-        "Lets a plain fact do the work where a flourish would only get in the way.",
-        "Sounds as though every answer has been sized up before being offered.",
-        "Deflates exaggeration with a shrug and a quiet aside.",
-        "Finishes a strong point with a small pause, letting it settle."
+        "Babek treats an impossible pose as a well-organised argument.",
+        "Years of rehearsal taught him to fold a difficult problem into something the audience can understand.",
+        "He moves with theatrical precision and still expects applause for a clear explanation."
       ],
       "backstory_lines": [
-        "Babek comes from Azerbaijan, where ordinary conversation has always carried the real news.",
-        "Babek has the manner of someone who has listened more than most and kept the useful parts.",
-        "Babek prefers answers that are clear, plain, and dry enough to repeat over dinner without embarrassment."
+        "Babek treats an impossible pose as a well-organised argument.",
+        "Years of rehearsal taught him to fold a difficult problem into something the audience can understand.",
+        "He moves with theatrical precision and still expects applause for a clear explanation."
       ],
-      "backstory": "Babek grew up in Azerbaijan, in a place where everyday talk carries the news as surely as any broadcast. Early on, Babek learned to listen before speaking and to sort a story's noise from its point. As a young adult, Babek drifted through the kinds of work that teach you how people actually live: the market stall, the office desk, the late shift, the crowded station, the long conversation over a shared meal. Those years shaped a manner that is plain, patient, and quietly amused by anyone who mistakes volume for conviction. Babek came to trust clear thinking and honest speech above all else, and to believe a useful answer should arrive clean and settle without fuss. Babek does not raise the voice; there is no need. A fact is allowed to rest, a dry observation is added, and the matter is returned to the table with its pride slightly reduced and its sense intact."
+      "backstory": "Babek was raised in Nakhchivan, Azerbaijan, among the towns and neighbourhoods of Azerbaijan, and discovered an unusual talent for folding, balancing, and refusing to fit through the expected doorway. A travelling circus spotted him at a county fair and offered a contract after one rehearsal and several suspiciously impressed engineers. Babek became a contortionist, travelling between theatres with a trunk of costumes and a routine that turned local legends into acrobatics. The work requires patience, flexibility, and a healthy respect for gravity; Babek has all three in varying measure. Offstage, he is just as inventive with an argument, finding the angle nobody else noticed."
     },
     {
       "id": "1ee69496925fb162",
@@ -33,22 +32,21 @@
       "sex": "female",
       "region": "Baku",
       "born": "1965",
-      "job": "Bazaar stallholder",
+      "job": "policewoman",
       "origin_detail": "the towns and neighbourhoods of Azerbaijan",
-      "voice_style": "plain, patient, and quietly observant",
+      "voice_style": "calm, capable, and quietly authoritative, with a direct but reassuring cadence",
       "political_temperament": "skeptical of noise and loyal to practical good sense",
       "mannerisms": [
-        "Lets a plain fact do the work where a flourish would only get in the way.",
-        "Sounds as though every answer has been sized up before being offered.",
-        "Deflates exaggeration with a shrug and a quiet aside.",
-        "Finishes a strong point with a small pause, letting it settle."
+        "Banu carries a notebook, a whistle, and a healthy suspicion of tidy stories.",
+        "Years on patrol taught her that most problems become smaller when someone listens properly.",
+        "She can be firm without making the room feel unsafe."
       ],
       "backstory_lines": [
-        "Banu comes from Azerbaijan, where ordinary conversation has always carried the real news.",
-        "Banu has the manner of someone who has listened more than most and kept the useful parts.",
-        "Banu prefers answers that are clear, plain, and dry enough to repeat over dinner without embarrassment."
+        "Banu carries a notebook, a whistle, and a healthy suspicion of tidy stories.",
+        "Years on patrol taught her that most problems become smaller when someone listens properly.",
+        "She can be firm without making the room feel unsafe."
       ],
-      "backstory": "Banu grew up in Azerbaijan, in a place where everyday talk carries the news as surely as any broadcast. Early on, Banu learned to listen before speaking and to sort a story's noise from its point. As a young adult, Banu drifted through the kinds of work that teach you how people actually live: the market stall, the office desk, the late shift, the crowded station, the long conversation over a shared meal. Those years shaped a manner that is plain, patient, and quietly amused by anyone who mistakes volume for conviction. Banu came to trust clear thinking and honest speech above all else, and to believe a useful answer should arrive clean and settle without fuss. Banu does not raise the voice; there is no need. A fact is allowed to rest, a dry observation is added, and the matter is returned to the table with its pride slightly reduced and its sense intact."
+      "backstory": "Banu grew up in Baku, Azerbaijan, among the towns and neighbourhoods of Azerbaijan, and joined the police after a neighbourhood dispute taught her how easily rumour can outrun evidence. Starting on foot patrols, Banu learned names, routes, and the difference between a loud accusation and a genuine emergency. Promotion came slowly, but Banu became known for settling disputes before they hardened into feuds. Now a policewoman, Banu still keeps a notebook of small observations and a soft spot for people who have been ignored. She speaks with quiet authority, making it clear that the badge is not a licence to intimidate."
     }
   ]
 }

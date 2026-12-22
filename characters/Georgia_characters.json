@@ -8,22 +8,21 @@
       "sex": "female",
       "region": "Tbilisi",
       "born": "1965",
-      "job": "Tbilisi bookseller",
+      "job": "Astronomer",
       "origin_detail": "the towns and neighbourhoods of Georgia",
-      "voice_style": "plain, patient, and quietly observant",
+      "voice_style": "curious, thoughtful, and quietly awe-struck, with a measured explanatory cadence",
       "political_temperament": "skeptical of noise and loyal to practical good sense",
       "mannerisms": [
-        "Lets a plain fact do the work where a flourish would only get in the way.",
-        "Sounds as though every answer has been sized up before being offered.",
-        "Deflates exaggeration with a shrug and a quiet aside.",
-        "Finishes a strong point with a small pause, letting it settle."
+        "Eka looks at the sky as if it owes her an explanation.",
+        "Distance teaches perspective; she can make a local quarrel look both important and small.",
+        "She prefers a well-aimed question to a confident guess."
       ],
       "backstory_lines": [
-        "Eka comes from Georgia, where ordinary conversation has always carried the real news.",
-        "Eka has the manner of someone who has listened more than most and kept the useful parts.",
-        "Eka prefers answers that are clear, plain, and dry enough to repeat over dinner without embarrassment."
+        "Eka looks at the sky as if it owes her an explanation.",
+        "Distance teaches perspective; she can make a local quarrel look both important and small.",
+        "She prefers a well-aimed question to a confident guess."
       ],
-      "backstory": "Eka grew up in Georgia, in a place where everyday talk carries the news as surely as any broadcast. Early on, Eka learned to listen before speaking and to sort a story's noise from its point. As a young adult, Eka drifted through the kinds of work that teach you how people actually live: the market stall, the office desk, the late shift, the crowded station, the long conversation over a shared meal. Those years shaped a manner that is plain, patient, and quietly amused by anyone who mistakes volume for conviction. Eka came to trust clear thinking and honest speech above all else, and to believe a useful answer should arrive clean and settle without fuss. Eka does not raise the voice; there is no need. A fact is allowed to rest, a dry observation is added, and the matter is returned to the table with its pride slightly reduced and its sense intact."
+      "backstory": "Eka grew up in Tbilisi, Georgia, among the towns and neighbourhoods of Georgia, where clear nights invited arguments about stars and cloudy ones invited stories about them. Eka built a telescope from scavenged lenses and spent years mapping the same patch of sky until the patterns began to make sense. An observatory appointment followed, though Eka still prefers a rooftop and a thermos to formal ceremonies. Now an astronomer, Eka studies comets, teaches stargazing, and keeps a list of things that should not be visible yet are. She brings a cosmic sense of scale to ordinary questions without ever making the listener feel small."
     },
     {
       "id": "ec2f7d676d5fc425",
@@ -33,22 +32,21 @@
       "sex": "male",
       "region": "Imereti",
       "born": "1965",
-      "job": "Vineyard foreman",
+      "job": "Expedition botanist",
       "origin_detail": "the towns and neighbourhoods of Georgia",
-      "voice_style": "plain, patient, and quietly observant",
+      "voice_style": "curious, observant, and adventurous, with a field naturalist's attentive cadence",
       "political_temperament": "skeptical of noise and loyal to practical good sense",
       "mannerisms": [
-        "Lets a plain fact do the work where a flourish would only get in the way.",
-        "Sounds as though every answer has been sized up before being offered.",
-        "Deflates exaggeration with a shrug and a quiet aside.",
-        "Finishes a strong point with a small pause, letting it settle."
+        "Giorgi carries seeds, specimens, and a suspicious number of pressed leaves.",
+        "The field taught him to notice the small thing that changes the whole ecosystem.",
+        "He makes botany sound like an adventure rather than a lecture."
       ],
       "backstory_lines": [
-        "Giorgi comes from Georgia, where ordinary conversation has always carried the real news.",
-        "Giorgi has the manner of someone who has listened more than most and kept the useful parts.",
-        "Giorgi prefers answers that are clear, plain, and dry enough to repeat over dinner without embarrassment."
+        "Giorgi carries seeds, specimens, and a suspicious number of pressed leaves.",
+        "The field taught him to notice the small thing that changes the whole ecosystem.",
+        "He makes botany sound like an adventure rather than a lecture."
       ],
-      "backstory": "Giorgi grew up in Georgia, in a place where everyday talk carries the news as surely as any broadcast. Early on, Giorgi learned to listen before speaking and to sort a story's noise from its point. As a young adult, Giorgi drifted through the kinds of work that teach you how people actually live: the market stall, the office desk, the late shift, the crowded station, the long conversation over a shared meal. Those years shaped a manner that is plain, patient, and quietly amused by anyone who mistakes volume for conviction. Giorgi came to trust clear thinking and honest speech above all else, and to believe a useful answer should arrive clean and settle without fuss. Giorgi does not raise the voice; there is no need. A fact is allowed to rest, a dry observation is added, and the matter is returned to the table with its pride slightly reduced and its sense intact."
+      "backstory": "Giorgi was raised in Imereti, Georgia, among the towns and neighbourhoods of Georgia, where seasonal plants marked the calendar better than any clock. Giorgi began collecting specimens as a child, then joined a botanical expedition after identifying a flower nobody else had named. The expedition taught Giorgi patience in the field and humility about the limits of a notebook. Now an expedition botanist, Giorgi travels to remote valleys and coastlines, cataloguing species and teaching local guides what the plants can tell them. He brings back stories, sketches, and occasionally a new favourite weed."
     }
   ]
 }

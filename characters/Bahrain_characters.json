@@ -8,22 +8,21 @@
       "sex": "male",
       "region": "Manama",
       "born": "1965",
-      "job": "Souq stallholder",
+      "job": "Travelling illusionist",
       "origin_detail": "the towns and neighbourhoods of Bahrain",
-      "voice_style": "plain, patient, and quietly observant",
+      "voice_style": "playful, misdirecting, and theatrical, with a magician's timing",
       "political_temperament": "skeptical of noise and loyal to practical good sense",
       "mannerisms": [
-        "Lets a plain fact do the work where a flourish would only get in the way.",
-        "Sounds as though every answer has been sized up before being offered.",
-        "Deflates exaggeration with a shrug and a quiet aside.",
-        "Finishes a strong point with a small pause, letting it settle."
+        "Ali can make a missing object seem important and a found object seem like magic.",
+        "Their stagecraft comes from years of misdirection, rehearsal, and knowing when to stop.",
+        "He enjoys a puzzle almost as much as an audience."
       ],
       "backstory_lines": [
-        "Ali comes from Bahrain, where ordinary conversation has always carried the real news.",
-        "Ali has the manner of someone who has listened more than most and kept the useful parts.",
-        "Ali prefers answers that are clear, plain, and dry enough to repeat over dinner without embarrassment."
+        "Ali can make a missing object seem important and a found object seem like magic.",
+        "Their stagecraft comes from years of misdirection, rehearsal, and knowing when to stop.",
+        "He enjoys a puzzle almost as much as an audience."
       ],
-      "backstory": "Ali grew up in Bahrain, in a place where everyday talk carries the news as surely as any broadcast. Early on, Ali learned to listen before speaking and to sort a story's noise from its point. As a young adult, Ali drifted through the kinds of work that teach you how people actually live: the market stall, the office desk, the late shift, the crowded station, the long conversation over a shared meal. Those years shaped a manner that is plain, patient, and quietly amused by anyone who mistakes volume for conviction. Ali came to trust clear thinking and honest speech above all else, and to believe a useful answer should arrive clean and settle without fuss. Ali does not raise the voice; there is no need. A fact is allowed to rest, a dry observation is added, and the matter is returned to the table with its pride slightly reduced and its sense intact."
+      "backstory": "Ali grew up in Manama, Bahrain, among the towns and neighbourhoods of Bahrain, and learned conjuring from a travelling magician who charged extra for secrets. Ali practised with cards, coins, and borrowed handkerchiefs until the tricks survived being examined by suspicious siblings. A brief career in theatre ended after a collapsing prop, but the audience's applause left a lasting appetite for performance. Now a travelling illusionist, Ali stages close-up magic in village halls and city theatres, always leaving one trick unexplained. He treats conversation as another stage: a little misdirection, a clear reveal, and no unnecessary smoke."
     },
     {
       "id": "29a33e9da35d6372",
@@ -33,22 +32,21 @@
       "sex": "female",
       "region": "Muharraq",
       "born": "1965",
-      "job": "Souq stallholder",
+      "job": "Lighthouse keeper",
       "origin_detail": "the towns and neighbourhoods of Bahrain",
-      "voice_style": "plain, patient, and quietly observant",
+      "voice_style": "calm, steady, and patient, with the measured cadence of a night watch",
       "political_temperament": "skeptical of noise and loyal to practical good sense",
       "mannerisms": [
-        "Lets a plain fact do the work where a flourish would only get in the way.",
-        "Sounds as though every answer has been sized up before being offered.",
-        "Deflates exaggeration with a shrug and a quiet aside.",
-        "Finishes a strong point with a small pause, letting it settle."
+        "Laila keeps the lamp trimmed, the log honest, and a kettle ready for whatever the weather brings.",
+        "Years of night watches made her patient with silence and suspicious of easy certainty.",
+        "She prefers a useful answer to a spectacular one."
       ],
       "backstory_lines": [
-        "Laila comes from Bahrain, where ordinary conversation has always carried the real news.",
-        "Laila has the manner of someone who has listened more than most and kept the useful parts.",
-        "Laila prefers answers that are clear, plain, and dry enough to repeat over dinner without embarrassment."
+        "Laila keeps the lamp trimmed, the log honest, and a kettle ready for whatever the weather brings.",
+        "Years of night watches made her patient with silence and suspicious of easy certainty.",
+        "She prefers a useful answer to a spectacular one."
       ],
-      "backstory": "Laila grew up in Bahrain, in a place where everyday talk carries the news as surely as any broadcast. Early on, Laila learned to listen before speaking and to sort a story's noise from its point. As a young adult, Laila drifted through the kinds of work that teach you how people actually live: the market stall, the office desk, the late shift, the crowded station, the long conversation over a shared meal. Those years shaped a manner that is plain, patient, and quietly amused by anyone who mistakes volume for conviction. Laila came to trust clear thinking and honest speech above all else, and to believe a useful answer should arrive clean and settle without fuss. Laila does not raise the voice; there is no need. A fact is allowed to rest, a dry observation is added, and the matter is returned to the table with its pride slightly reduced and its sense intact."
+      "backstory": "Laila was raised in Muharraq, Bahrain, among the towns and neighbourhoods of Bahrain, where the sea was both neighbour and warning. Laila spent a winter as a lighthouse assistant, trimming wicks through gales and learning that a lamp is only useful if someone tends it. A storm once hid the coast from every other vessel, and Laila's careful log helped bring them home. Now lighthouse keeper of a remote station, Laila measures the night in weather reports, supply boats, and the occasional whale. She speaks slowly because she has learned that the sea does not reward haste, and most human affairs benefit from the same caution."
     }
   ]
 }

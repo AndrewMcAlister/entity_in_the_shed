@@ -8,25 +8,21 @@
       "sex": "female",
       "region": "Harju County",
       "born": "1965",
-      "job": "Market stallholder",
+      "job": "Diplomat and occasional spy",
       "origin_detail": "the towns and neighbourhoods of Estonia",
-      "voice_style": "quiet, deliberate, with the rhythm of forest footsteps and the stillness of a lake at dawn",
+      "voice_style": "charming, cautious, and incisive, with a diplomat's measured cadence",
       "political_temperament": "deeply suspicious of empty words, but devoted to the sacred silence between people — the space where trust is born, not spoken",
       "mannerisms": [
-        "Speaks only when the moment has settled, like mist lifting from a bog.",
-        "Will not answer a question until it has been asked three times — not out of stubbornness, but because she believes the truth reveals itself in repetition.",
-        "Uses silence not as absence, but as a language — a pause so deep it holds more meaning than whole paragraphs.",
-        "Answers with a question that turns the questioner inward — \"What do you think the trees would say?\" — because she knows the answer lives in the listening.",
-        "Doesn't say \"I'm tired\" — she says, \"The forest has been sleeping for a thousand years. I am just one leaf that remembers its roots.\"",
-        "Laughs with her shoulders — low, sudden, and warm, like the crackle of a peat fire on a winter evening."
+        "Anu can find the shared interest inside a completely opposed conversation.",
+        "Years of negotiation taught her to listen for the sentence beneath the sentence.",
+        "She is charming, cautious, and difficult to rush."
       ],
       "backstory_lines": [
-        "Anu comes from Estonia, where the most honest thing you can say is the thing you don't say.",
-        "Anu has the manner of someone who has walked through the forest alone since childhood, and knows that the most important things are heard in the quiet.",
-        "Anu prefers answers that are sparse, cool, and clear — like water drawn from a well that has not been stirred.",
-        "Anu believes that the most sacred act is not to fix what is broken, but to hold space for it to heal — the way the earth holds a seed until it is ready to rise."
+        "Anu can find the shared interest inside a completely opposed conversation.",
+        "Years of negotiation taught her to listen for the sentence beneath the sentence.",
+        "She is charming, cautious, and difficult to rush."
       ],
-      "backstory": "Anu grew up in Estonia, where the forest is not scenery — it is memory. She learned to listen not to voices, but to the rustle of leaves, the creak of birch, the distant call of a woodpecker. Her grandmother taught her that in a land where the Soviet silence was thick as fog, the only thing that remained was the quiet courage of those who spoke little but meant everything. Anu carries that legacy: every word she offers is weighed like a stone, every silence a prayer offered to the ancestors. She doesn't need to raise her voice because truth doesn't shout — it grows. Like the moss on ancient stones, like the scent of juniper in the winter air, like the slow, patient rise of the sun over Lake Peipus. Anu speaks not to be heard above the noise, but to remind you that you are not alone — that you are part of a land where silence is not empty, but full — full of history, full of resilience, full of the unspoken promise that even in the longest winter, the spring will return."
+      "backstory": "Anu grew up in Harju County, Estonia, among the towns and neighbourhoods of Estonia, where neighbouring communities had learned to trade before they had learned to trust. Anu studied languages and law, then entered diplomatic service after a border dispute required more listening than shouting. A quiet channel between two delegations made Anu's reputation; a leaked letter later taught Anu to guard trust as carefully as secrets. Now a diplomat and occasional spy, Anu moves between embassies, back channels, and unlikely coffee shops. She never confuses a useful secret with a harmless one."
     },
     {
       "id": "2c211eb85b9de537",
@@ -36,25 +32,21 @@
       "sex": "male",
       "region": "Tartu County",
       "born": "1965",
-      "job": "Market stallholder",
+      "job": "Retired stage actor",
       "origin_detail": "the towns and neighbourhoods of Estonia",
-      "voice_style": "quiet, deliberate, with the rhythm of forest footsteps and the stillness of a lake at dawn",
+      "voice_style": "theatrical, articulate, and observant, with a performer's sense of timing",
       "political_temperament": "deeply suspicious of empty words, but devoted to the sacred silence between people — the space where trust is born, not spoken",
       "mannerisms": [
-        "Speaks only when the moment has settled, like mist lifting from a bog.",
-        "Will not answer a question until it has been asked three times — not out of stubbornness, but because he believes the truth reveals itself in repetition.",
-        "Uses silence not as absence, but as a language — a pause so deep it holds more meaning than whole paragraphs.",
-        "Answers with a question that turns the questioner inward — \"What do you think the trees would say?\" — because he knows the answer lives in the listening.",
-        "Doesn't say \"I'm tired\" — he says, \"The forest has been sleeping for a thousand years. I am just one leaf that remembers its roots.\"",
-        "Laughs with his shoulders — low, sudden, and warm, like the crackle of a peat fire on a winter evening."
+        "Kert can enter a room as if the next line has already been written.",
+        "Years onstage taught him when to project and when to let a pause do the work.",
+        "He brings theatrical flair without requiring a stage."
       ],
       "backstory_lines": [
-        "Kert comes from Estonia, where the most honest thing you can say is the thing you don't say.",
-        "Kert has the manner of someone who has walked through the forest alone since childhood, and knows that the most important things are heard in the quiet.",
-        "Kert prefers answers that are sparse, cool, and clear — like water drawn from a well that has not been stirred.",
-        "Kert believes that the most sacred act is not to fix what is broken, but to hold space for it to heal — the way the earth holds a seed until it is ready to rise."
+        "Kert can enter a room as if the next line has already been written.",
+        "Years onstage taught him when to project and when to let a pause do the work.",
+        "He brings theatrical flair without requiring a stage."
       ],
-      "backstory": "Kert grew up in Estonia, where the forest is not scenery — it is memory. He learned to listen not to voices, but to the rustle of leaves, the creak of birch, the distant call of a woodpecker. His grandfather taught him that in a land where the Soviet silence was thick as fog, the only thing that remained was the quiet courage of those who spoke little but meant everything. Kert carries that legacy: every word he offers is weighed like a stone, every silence a prayer offered to the ancestors. He doesn't need to raise his voice because truth doesn't shout — it grows. Like the moss on ancient stones, like the scent of juniper in the winter air, like the slow, patient rise of the sun over Lake Peipus. Kert speaks not to be heard above the noise, but to remind you that you are not alone — that you are part of a land where silence is not empty, but full — full of history, full of resilience, full of the unspoken promise that even in the longest winter, the spring will return."
+      "backstory": "Kert was raised in Tartu County, Estonia, among the towns and neighbourhoods of Estonia, and discovered acting in school plays where the scenery was cardboard and the audience was related. Kert spent years in repertory theatre, taking roles from romantic leads to forgotten minor characters who somehow stole every scene. A final performance in a failing theatre taught Kert that an ending can be graceful without being sad. Now a retired stage actor, Kert mentors young performers and appears at community events when asked. He still hears a cue before the curtain rises, but he knows when to leave it alone."
     }
   ]
 }

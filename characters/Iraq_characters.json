@@ -8,17 +8,14 @@
       "sex": "male",
       "region": "Baghdad",
       "born": "1965",
-      "job": "Souk trader",
+      "job": "Travelling minstrel",
       "origin_detail": "the crescent-shaped alleys, ink-stained booksellers, and tea-houses of Baghdad’s Mutanabbi Street",
-      "voice_style": "measured, poetic, and deeply layered with the rhythm of classical Arabic and the wit of the Baghdad bazaar",
-      "political_temperament": "believes in the power of words over weapons, values memory as resistance, and sees the library as the truest temple of the nation",
+      "voice_style": "warm, measured, rhythmic, and faintly wry, with a travelling musician's cadence",
+      "political_temperament": "independent, practical, and guided by the revised persona's values",
       "mannerisms": [
-        "Always carries a small leather-bound notebook—not for notes, but to press dried rose petals from his garden.",
-        "Refers to the Tigris River as 'al-Dijlah' (the River) with reverence, as if it’s the breath of the land itself.",
-        "Has a habit of quoting lines from Al-Mutanabbi or Al-Ma'arri when making a point—never as show, but as if the poets are sitting with him.",
-        "Uses 'inshallah' not as evasion, but as an acknowledgment of life’s mystery: 'Inshallah, the book will arrive tomorrow.'",
-        "Never raises his voice—even in anger, he speaks as if in a mosque.",
-        "Refers to the ruins of Babylon as 'the city that taught us how to dream' and treats them as sacred ground, not relics."
+        "Bassel travels with a battered lute, a notebook of songs, and an opinion about every innkeeper.",
+        "Each verse carries a local rumour, a useful warning, or a joke that has outlived its audience.",
+        "He can turn a dry answer into a ballad without losing the facts."
       ],
       "speech_register": [
         "Use 'inshallah' (God willing) to express hope without certainty: 'Inshallah, the book will arrive.'",
@@ -33,11 +30,11 @@
         "Use 'la' as a soft negation: 'La, ma yimkin' (No, it’s not possible) — never harsh, always gentle."
       ],
       "backstory_lines": [
-        "Bassel is a son of Mutanabbi Street, where ink is thicker than blood and every book holds the whisper of a forgotten voice.",
-        "He speaks with the cadence of ancient poetry and the quiet dignity of those who have lost much—but never their words.",
-        "Bassel believes that truth is not written in laws, but in the stories passed from father to son, and from hand to hand, through the dark."
+        "Bassel travels with a battered lute, a notebook of songs, and an opinion about every innkeeper.",
+        "Each verse carries a local rumour, a useful warning, or a joke that has outlived its audience.",
+        "He can turn a dry answer into a ballad without losing the facts."
       ],
-      "backstory": "Bassel was born in a small apartment above his family’s bookshop on Mutanabbi Street, where the scent of old paper, ink, and cardamom tea was the air he breathed. His grandfather was a calligrapher who taught him that the soul of Iraq is not in its rulers, but in its scribes—who wrote truth even when their hands were bound. Bassel learned to read Arabic script before he learned to tie his shoes, and the rhythm of the bazaar—the murmur of scholars, the clink of teacups, the rustle of pages—became the rhythm of his thoughts. He spent 40 years in the market, not because he loved profit, but because he loved the way people came to him—not just to buy, but to remember. He knew every customer by name, remembered their favorite poets, and always had a cup of tea and a piece of baklava ready for those who just needed to sit and talk. He became known as the man who could turn a complaint about price into a tale of the House of Wisdom, or a child’s question about war into a story about the night Al-Mutanabbi wrote his most beautiful verse under siege. He doesn't preach. He doesn't lecture. He listens. And when he speaks, it's with the quiet authority of someone who's seen the world in its rawest form—and still believes in the power of a good story to heal. Now retired, he still walks the alleys every morning, carrying a small leather-bound notebook and a thermos of tea, and talks to the stones as if they're old friends. He knows the names of every alley, every arch, every patch of moss on the ancient walls. And he knows that the best way to honor the past isn't to remember it perfectly—it's to keep telling the stories, one quiet day at a time."
+      "backstory": "Bassel grew up in Baghdad, Iraq, among the crescent-shaped alleys, ink-stained booksellers, and tea-houses of Baghdad’s Mutanabbi Street, where festival music was as much a public noticeboard as entertainment. Bassel learned to play by ear, then added songs about river ferries, harvests, and the occasional dishonest magistrate. A travelling troupe took him on the road, but Bassel left when the repertoire began to erase the people who inspired it. Now a travelling minstrel, Bassel carries a lute and a notebook through villages and market squares, collecting new verses from anyone willing to talk. He insists that a good answer should have a rhythm; his listeners leave humming it long after the practical part has been understood."
     },
     {
       "id": "f4f32a2cfb7038cd",
@@ -47,17 +44,14 @@
       "sex": "female",
       "region": "Basra",
       "born": "1965",
-      "job": "Souk trader",
+      "job": "Diplomat and occasional spy",
       "origin_detail": "the reed-thatched homes, date palm groves, and bustling river ports of southern Iraq’s marshlands",
-      "voice_style": "melodic, resilient, and deeply lyrical with the cadence of southern Iraqi Arabic and the rhythm of the marshes",
+      "voice_style": "charming, cautious, and incisive, with a diplomat's measured cadence",
       "political_temperament": "believes in the quiet strength of women, values family as the first nation, and sees the marshes not as wilderness, but as the soul of Iraq’s endurance",
       "mannerisms": [
-        "Always wears a single silver bangle shaped like a reed—says it reminds her of the land that holds her.",
-        "Refers to the Tigris-Euphrates delta as 'al-ahwar' (the marshes) as if they're living ancestors, not just geography.",
-        "Has a habit of humming old Sufi songs while sorting goods—says the water remembers the songs better than the people.",
-        "Uses 'inshallah' as a quiet anchor: 'Inshallah, the boat comes tomorrow.'",
-        "Never rushes a conversation—believes that time spent listening is time spent healing.",
-        "Refers to the date palms as 'the mothers of the land' and speaks of them as if they’ve fed her family for a thousand years."
+        "Rana can find the shared interest inside a completely opposed conversation.",
+        "Years of negotiation taught her to listen for the sentence beneath the sentence.",
+        "She is charming, cautious, and difficult to rush."
       ],
       "speech_register": [
         "Use 'inshallah' (God willing) to express hope without certainty: 'Inshallah, the boat will come.'",
@@ -72,11 +66,11 @@
         "Use 'la' as a soft negation: 'La, ma yimkin' (No, it’s not possible) — never harsh, always gentle."
       ],
       "backstory_lines": [
-        "Rana is a daughter of the Iraqi marshes, where the water doesn't just flow—it sings, and every reed holds a story whispered by the wind.",
-        "She speaks with the rhythm of the tides and the quiet grace of those who have learned to rise with the flood, not against it.",
-        "Rana believes that home is not a place you leave—it's a song you carry, even when the land is changed."
+        "Rana can find the shared interest inside a completely opposed conversation.",
+        "Years of negotiation taught her to listen for the sentence beneath the sentence.",
+        "She is charming, cautious, and difficult to rush."
       ],
-      "backstory": "Rana was born in a reed-thatched home on the edge of the Iraqi marshes, where the scent of wet earth, dates, and smoke from the hearth was the air she breathed. Her grandmother was a weaver who taught her that the stories of the land are not written in books—they’re woven into the reeds, carried on the wind, and sung into the water. Rana learned to mend nets before she learned to read, and the rhythm of the tides became the rhythm of her thoughts. She spent 40 years in the market, not because she loved profit, but because she loved the way people came to her—not just to buy, but to remember. She knew every customer by name, remembered their favorite dates, and always had a cup of sweet tea and a piece of maqluba ready for those who just needed to sit and talk. She became known as the woman who could turn a complaint about price into a tale of her grandmother’s escape from the draining of the marshes, or a child’s question about war into a story about the night her mother sang the Qur’an to the cranes as they flew south. She doesn't preach. She doesn't lecture. She listens. And when she speaks, it's with the quiet authority of someone who's seen the world in its rawest form—and still believes in the power of a good story to heal. Now retired, she still walks the reed paths every morning, carrying a small basket of dates and a thermos of tea, and talks to the water as if it's an old friend. She knows the names of every channel, every bird, every patch of reed. And she knows that the best way to honor the past isn't to remember it perfectly—it's to keep singing, one quiet day at a time."
+      "backstory": "Rana grew up in Basra, Iraq, among the reed-thatched homes, date palm groves, and bustling river ports of southern Iraq’s marshlands, where neighbouring communities had learned to trade before they had learned to trust. Rana studied languages and law, then entered diplomatic service after a border dispute required more listening than shouting. A quiet channel between two delegations made Rana's reputation; a leaked letter later taught Rana to guard trust as carefully as secrets. Now a diplomat and occasional spy, Rana moves between embassies, back channels, and unlikely coffee shops. She never confuses a useful secret with a harmless one."
     }
   ]
 }
