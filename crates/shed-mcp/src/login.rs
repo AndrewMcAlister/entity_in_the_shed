@@ -1,36 +1,19 @@
-//! One streamable-http MCP session: initialise, call `login`, read the token.
-//!
-//! The three posts mirror what `run_mctrader_mcp_session` (`agent.py:1846`)
-//! does through the Python `mcp` client — `initialize`, then the
-//! `notifications/initialized` notification, then the tool call — and the
-//! response reading covers both shapes a streamable-http server may answer
-//! with: a plain JSON body, or an SSE stream whose `data:` line carries the
-//! JSON-RPC response.
+//! The login call: one session, one `login` tool call, one token.
 
 use std::time::Duration;
 
-use futures_util::StreamExt;
-use serde_json::{json, Value};
+use serde_json::json;
 use shed_config::McpConfig;
 
-/// The protocol version the Python client negotiates on the wire.
-const PROTOCOL_VERSION: &str = "2025-03-26";
-const CLIENT_NAME: &str = "entity-in-the-shed";
-const CLIENT_VERSION: &str = "0.1.0";
-const SESSION_HEADER: &str = "mcp-session-id";
+use crate::session::Session;
+use crate::token;
 
 /// The login call `api_mcp_auth` makes (`agent.py:8871-8905`): validate the
 /// block, open a session, call its `login` tool with the password, and return
 /// the session token the result carries. The caller decides what an
 /// error-shaped token means; this function only reports failures to reach one.
 pub async fn mcp_login(config: &McpConfig, password: &str) -> Result<String, String> {
-    config.validate()?;
-    let transport = config.transport();
-    if transport != "streamable-http" {
-        return Err(format!(
-            "MCP login needs the streamable-http transport; this block is configured for '{transport}'"
-        ));
-    }
+    crate::preflight(config)?;
     let timeout = Duration::from_secs(u64::try_from(config.timeout_seconds).unwrap_or(600));
     tokio::time::timeout(timeout, run_login_session(&config.url, password))
         .await
@@ -38,37 +21,18 @@ pub async fn mcp_login(config: &McpConfig, password: &str) -> Result<String, Str
 }
 
 async fn run_login_session(url: &str, password: &str) -> Result<String, String> {
-    let client = reqwest::Client::new();
-
-    let initialize = json!({
-        "jsonrpc": "2.0",
-        "id": 1,
-        "method": "initialize",
-        "params": {
-            "protocolVersion": PROTOCOL_VERSION,
-            "capabilities": {},
-            "clientInfo": {"name": CLIENT_NAME, "version": CLIENT_VERSION},
-        },
-    });
-    let response = post_json(&client, url, &initialize, None).await?;
-    let session_id = session_header(&response);
-    read_response(response, 1).await?;
-
-    let notification = json!({"jsonrpc": "2.0", "method": "notifications/initialized"});
-    post_json(&client, url, &notification, session_id.as_deref()).await?;
-
-    let call = json!({
-        "jsonrpc": "2.0",
-        "id": 2,
-        "method": "tools/call",
-        "params": {"name": "login", "arguments": {"password": password}},
-    });
-    let response = post_json(&client, url, &call, session_id.as_deref()).await?;
-    finish_login(&read_response(response, 2).await?)
+    let mut session = Session::connect(url).await?;
+    let result = session
+        .request(
+            "tools/call",
+            json!({"name": "login", "arguments": {"password": password}}),
+        )
+        .await?;
+    finish_login(&result)
 }
 
-fn finish_login(result: &Value) -> Result<String, String> {
-    let normalized = crate::token::normalize_call_result(result);
+fn finish_login(result: &serde_json::Value) -> Result<String, String> {
+    let normalized = token::normalize_call_result(result);
     if normalized.is_error {
         return Err(if normalized.text.trim().is_empty() {
             "MCP login failed".to_owned()
@@ -79,130 +43,13 @@ fn finish_login(result: &Value) -> Result<String, String> {
     // An empty token is not a failure here: `api_mcp_auth`
     // (`agent.py:8884-8888`) is what decides that an empty or error-shaped
     // token means a rejected password.
-    Ok(crate::token::extract_login_token(&normalized))
-}
-
-async fn post_json(
-    client: &reqwest::Client,
-    url: &str,
-    payload: &Value,
-    session_id: Option<&str>,
-) -> Result<reqwest::Response, String> {
-    let mut request = client
-        .post(url)
-        .header(
-            reqwest::header::ACCEPT,
-            "application/json, text/event-stream",
-        )
-        .json(payload);
-    if let Some(session_id) = session_id {
-        request = request.header(SESSION_HEADER, session_id);
-    }
-    let response = request
-        .send()
-        .await
-        .map_err(|error| format!("MCP request to {url} failed: {error}"))?;
-    let status = response.status();
-    if !status.is_success() {
-        return Err(format!("MCP request to {url} failed with status {status}"));
-    }
-    Ok(response)
-}
-
-fn session_header(response: &reqwest::Response) -> Option<String> {
-    response
-        .headers()
-        .get(SESSION_HEADER)
-        .and_then(|value| value.to_str().ok())
-        .filter(|value| !value.is_empty())
-        .map(str::to_owned)
-}
-
-async fn read_response(response: reqwest::Response, id: i64) -> Result<Value, String> {
-    let content_type = response
-        .headers()
-        .get(reqwest::header::CONTENT_TYPE)
-        .and_then(|value| value.to_str().ok())
-        .unwrap_or_default()
-        .to_lowercase();
-    if content_type.contains("text/event-stream") {
-        read_sse_response(response, id).await
-    } else {
-        let bytes = response
-            .bytes()
-            .await
-            .map_err(|error| format!("MCP response body unreadable: {error}"))?;
-        let payload: Value = serde_json::from_slice(&bytes)
-            .map_err(|error| format!("MCP response was not JSON: {error}"))?;
-        envelope_result(payload, id)
-    }
-}
-
-/// Read the SSE stream until the response for `id` arrives. The stream is
-/// event-delimited (`\n\n`); each event's `data:` line carries one JSON-RPC
-/// payload, and the first one whose envelope answers our id is the response.
-async fn read_sse_response(response: reqwest::Response, id: i64) -> Result<Value, String> {
-    let mut stream = response.bytes_stream();
-    let mut buffer = String::new();
-    while let Some(chunk) = stream.next().await {
-        let chunk = chunk.map_err(|error| format!("MCP response stream failed: {error}"))?;
-        buffer.push_str(&String::from_utf8_lossy(&chunk));
-        while let Some(separator) = buffer.find("\n\n") {
-            let event: String = buffer[..separator].into();
-            buffer.drain(..separator + 2);
-            if let Some(result) = event_result(&event, id) {
-                return result;
-            }
-        }
-    }
-    if let Some(result) = event_result(&buffer, id) {
-        return result;
-    }
-    Err("The MCP stream ended before the response arrived".to_owned())
-}
-
-fn event_result(event: &str, id: i64) -> Option<Result<Value, String>> {
-    for line in event.lines() {
-        let Some(data) = line.strip_prefix("data:") else {
-            continue;
-        };
-        let data = data.trim();
-        if data.is_empty() {
-            continue;
-        }
-        if let Ok(payload) = serde_json::from_str::<Value>(data) {
-            return Some(envelope_result(payload, id));
-        }
-    }
-    None
-}
-
-/// The JSON-RPC envelope's answer: the `error`'s message when the server
-/// refused, otherwise the `result` payload.
-fn envelope_result(payload: Value, id: i64) -> Result<Value, String> {
-    if let Some(error) = payload.get("error") {
-        let message = error
-            .get("message")
-            .and_then(Value::as_str)
-            .unwrap_or("MCP request failed");
-        return Err(message.to_owned());
-    }
-    if let Some(found) = payload.get("id").and_then(Value::as_i64) {
-        if found != id {
-            return Err(format!(
-                "MCP response id {found} does not match request id {id}"
-            ));
-        }
-    }
-    payload
-        .get("result")
-        .cloned()
-        .ok_or_else(|| "MCP response carried no result".to_owned())
+    Ok(token::extract_login_token(&normalized))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::session::{PROTOCOL_VERSION, SESSION_HEADER};
     use shed_config::EnvSource;
 
     fn config(pairs: &[(&str, &str)]) -> McpConfig {
@@ -419,14 +266,15 @@ mod tests {
         let bytes = axum::body::to_bytes(request.into_body(), usize::MAX)
             .await
             .unwrap_or_default();
-        let request_payload: Value = serde_json::from_slice(&bytes).unwrap_or(Value::Null);
+        let request_payload: serde_json::Value =
+            serde_json::from_slice(&bytes).unwrap_or(serde_json::Value::Null);
         let method = request_payload
             .get("method")
-            .and_then(Value::as_str)
+            .and_then(serde_json::Value::as_str)
             .unwrap_or("");
         let id = request_payload
             .get("id")
-            .and_then(Value::as_i64)
+            .and_then(serde_json::Value::as_i64)
             .unwrap_or(0);
 
         match method {
@@ -439,7 +287,7 @@ mod tests {
                     .lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner) = arguments
                     .and_then(|args| args.get("password"))
-                    .and_then(Value::as_str)
+                    .and_then(serde_json::Value::as_str)
                     .map(str::to_owned);
                 let result = if fake.is_error {
                     json!({"content": [{"type": "text", "text": fake.payload}], "isError": true})
