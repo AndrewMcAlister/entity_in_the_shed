@@ -10,7 +10,7 @@ const DELIVERY_RATES: [(&str, f64, f64); 3] = [
 ];
 
 const TONES: [(&str, f64, f64, f64); 7] = [
-    ("alluring", 0.9, -16.0, 0.85),
+    ("alluring", 0.95, -20.0, 0.8),
     ("whisper", 0.85, -6.0, 0.5),
     ("cheerful", 1.08, 6.0, 1.0),
     ("somber", 0.85, -8.0, 0.9),

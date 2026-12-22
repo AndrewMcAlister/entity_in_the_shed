@@ -125,6 +125,12 @@ every other frozen byte.
 | Hands-free restored as checked starts listening with the page; the source leaves the box checked over a silent microphone until a tap or a toggle | the setting's promise is that the mic is on, and a reload is where the source broke it: `startRecording` had no load-time caller. A denial puts the box back down, as the toggle's own handler does | `templates/index.html`, `startHandsFreeOnLoad` |
 | The hum is spelled `hmm` for the voice, drawn out eight times slower than an open sound, and its clip is trimmed to the sound before the fall is placed | edge-tts reads `mmm` one letter at a time -- "m" "m" "m" -- on the voices that do not know the run; `hmm` is the one spelling every voice tested (14 sampled, plus all 12 multilingual) hums as a single sound. The engine pads a short clip with silence, which the slow playback stretched into seconds of nothing around the sound, so the clip is cut to the voiced span plus a lead and a tail | `static/app-helpers.js` (`VOCALIZATION_HUM`, `vocalizationTrimWindow`, `isHumVariant`), `templates/index.html` (`VOCALIZATION_HUM_RATE_FACTOR`, `bendVocalizationPitch`), `tests/test_mobile_speech_markers.js` |
 
+### Speech delivery tuning (clone-only, 2026-12-23)
+
+| Difference | Why | Evidence |
+|---|---|---|
+| The `{alluring}` tone reads at rate 0.95, pitch −20 Hz, volume 0.8, where the source's table reads 0.9 / −16 Hz / 0.85 (`agent.py:622-630`) | the user set the clone's numbers directly: a little slower, a deeper drop, softer. The source's table and the frozen client's `toneSpeechSettings` mirror keep the source's numbers | `settings.rs`, `TONES` |
+
 ### What must **not** change
 
 `CONTRACT.md` in full: the queue-**and**-push delivery door, the single-turn
