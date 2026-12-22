@@ -16,23 +16,26 @@ const CLIENT_NAME: &str = "entity-in-the-shed";
 const CLIENT_VERSION: &str = "0.1.0";
 pub const SESSION_HEADER: &str = "mcp-session-id";
 
-/// An initialised session: the server's session id and the request counter
-/// JSON-RPC ids come from.
+/// An initialised session: the server's session id, the bearer the server's
+/// guard accepts (MDS's MCP surface is behind the estate password), and the
+/// request counter JSON-RPC ids come from.
 pub struct Session {
     client: reqwest::Client,
     url: String,
     session_id: Option<String>,
+    bearer: Option<String>,
     next_id: i64,
 }
 
 impl Session {
     /// `initialize` plus the `notifications/initialized` notification: the
     /// handshake every session opens with, before any tool call.
-    pub async fn connect(url: &str) -> Result<Self, String> {
+    pub async fn connect(url: &str, bearer: Option<&str>) -> Result<Self, String> {
         let mut session = Session {
             client: reqwest::Client::new(),
             url: url.to_owned(),
             session_id: None,
+            bearer: bearer.map(str::to_owned),
             next_id: 1,
         };
         let initialize = json!({
@@ -74,6 +77,9 @@ impl Session {
             .json(payload);
         if let Some(session_id) = &self.session_id {
             request = request.header(SESSION_HEADER, session_id);
+        }
+        if let Some(bearer) = &self.bearer {
+            request = request.header(reqwest::header::AUTHORIZATION, format!("Bearer {bearer}"));
         }
         let response = request
             .send()

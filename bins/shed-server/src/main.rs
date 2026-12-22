@@ -158,10 +158,16 @@ async fn serve(config: AppConfig, catalog: ModelCatalog) -> Result<(), String> {
 
     println!("Starting The Entity In The Shed HTTP server on {host}:{port}");
     println!("  server=hyper (tokio)");
-    axum::serve(listener, shed_http::build_router(state))
-        .with_graceful_shutdown(ctrl_c())
-        .await
-        .map_err(|error| format!("HTTP server stopped: {error}"))
+    // The socket peer is the `remote_addr` the session-token cache falls back
+    // to when no proxy header names the visitor (`agent.py:9222`).
+    axum::serve(
+        listener,
+        shed_http::build_router(state)
+            .into_make_service_with_connect_info::<std::net::SocketAddr>(),
+    )
+    .with_graceful_shutdown(ctrl_c())
+    .await
+    .map_err(|error| format!("HTTP server stopped: {error}"))
 }
 
 /// Ctrl-C ends the run cleanly; the Windows service control path arrives

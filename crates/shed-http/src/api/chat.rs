@@ -21,6 +21,11 @@ use crate::state::{AppCore, AppState};
 
 pub async fn chat(state: State<AppState>, id: RequestId, request: Request) -> Response<Body> {
     let headers = request.headers().clone();
+    // The socket peer the session-token cache falls back to; absent in the router's own tests.
+    let remote = request
+        .extensions()
+        .get::<axum::extract::connect_info::ConnectInfo<std::net::SocketAddr>>()
+        .map(|info| info.0.ip());
     let body = json_object(request).await;
     let message = text_or_empty(body.get("message")).trim().to_owned();
     if message.is_empty() {
@@ -38,8 +43,8 @@ pub async fn chat(state: State<AppState>, id: RequestId, request: Request) -> Re
 
     let client_id = resolve_client_id(&text_or_empty(body.get("client_id")));
     let profile = character_profile(&state, &body);
-    let client_ip = crate::api::auth::client_ip(&headers);
-    let discovered = crate::api::tools::discover_tools(&state).await;
+    let client_ip = crate::api::auth::client_ip(&headers, remote);
+    let discovered = crate::api::tools::discover_tools(&state, client_ip.as_deref()).await;
     let system = format!(
         "{}\n\n{}",
         shed_characters::profile::build_character_system_prompt(&profile),

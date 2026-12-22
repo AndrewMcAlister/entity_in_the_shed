@@ -21,7 +21,8 @@ pub async fn mcp_login(config: &McpConfig, password: &str) -> Result<String, Str
 }
 
 async fn run_login_session(url: &str, password: &str) -> Result<String, String> {
-    let mut session = Session::connect(url).await?;
+    // The login call itself carries no bearer: it is how a bearer is obtained.
+    let mut session = Session::connect(url, None).await?;
     let result = session
         .request(
             "tools/call",

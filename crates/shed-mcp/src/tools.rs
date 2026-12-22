@@ -25,12 +25,14 @@ pub struct McpTool {
     pub input_schema: Value,
 }
 
-/// The tools a configured service offers, over one session.
-pub async fn list_tools(config: &McpConfig) -> Result<Vec<McpTool>, String> {
+/// The tools a configured service offers, over one session. The bearer is
+/// what the service's guard accepts — MDS's MCP surface is behind the estate
+/// password; a service without a guard ignores it.
+pub async fn list_tools(config: &McpConfig, bearer: Option<&str>) -> Result<Vec<McpTool>, String> {
     crate::preflight(config)?;
     let timeout = Duration::from_secs(u64::try_from(config.timeout_seconds).unwrap_or(600));
     tokio::time::timeout(timeout, async {
-        let mut session = Session::connect(&config.url).await?;
+        let mut session = Session::connect(&config.url, bearer).await?;
         let result = session.request("tools/list", json!({})).await?;
         parse_tools(&result)
     })
@@ -74,11 +76,12 @@ pub async fn call_tool(
     config: &McpConfig,
     name: &str,
     arguments: &Value,
+    bearer: Option<&str>,
 ) -> Result<NormalizedCallResult, String> {
     crate::preflight(config)?;
     let timeout = Duration::from_secs(u64::try_from(config.timeout_seconds).unwrap_or(600));
     tokio::time::timeout(timeout, async {
-        let mut session = Session::connect(&config.url).await?;
+        let mut session = Session::connect(&config.url, bearer).await?;
         let result = session
             .request("tools/call", json!({"name": name, "arguments": arguments}))
             .await?;
@@ -107,8 +110,14 @@ impl ToolCache {
     }
 
     /// The cached list for this block, or a fresh one when the cache is
-    /// empty, expired, or the key is new.
-    pub async fn tools_for(&self, config: &McpConfig) -> Result<Vec<McpTool>, String> {
+    /// empty, expired, or the key is new. The bearer belongs to whoever
+    /// asked first; the list itself is the same for every caller, so the
+    /// cache is keyed by URL alone.
+    pub async fn tools_for(
+        &self,
+        config: &McpConfig,
+        bearer: Option<&str>,
+    ) -> Result<Vec<McpTool>, String> {
         let key = config.url.clone();
         let ttl = u64::try_from(config.cache_ttl_seconds).unwrap_or(30).max(1);
         if let Some((tools, stored_at)) = self.lock().get(&key) {
@@ -116,7 +125,7 @@ impl ToolCache {
                 return Ok(tools.clone());
             }
         }
-        let tools = list_tools(config).await?;
+        let tools = list_tools(config, bearer).await?;
         self.lock().insert(key, (tools.clone(), Instant::now()));
         Ok(tools)
     }
@@ -192,16 +201,16 @@ mod tests {
         let mut config = streamable(&url);
         config.cache_ttl_seconds = 1;
 
-        let first = expect_ok(cache.tools_for(&config).await, "must list");
+        let first = expect_ok(cache.tools_for(&config, None).await, "must list");
         assert_eq!(first.len(), 1);
         assert_eq!(server.list_calls(), 1);
 
-        let second = expect_ok(cache.tools_for(&config).await, "must list");
+        let second = expect_ok(cache.tools_for(&config, None).await, "must list");
         assert_eq!(second.len(), 1);
         assert_eq!(server.list_calls(), 1, "the cached list is reused");
 
         std::thread::sleep(std::time::Duration::from_millis(1100));
-        let _ = expect_ok(cache.tools_for(&config).await, "must list");
+        let _ = expect_ok(cache.tools_for(&config, None).await, "must list");
         assert_eq!(server.list_calls(), 2, "an expired list is refetched");
     }
 
@@ -214,6 +223,7 @@ mod tests {
                 &streamable(&url),
                 "get_prices",
                 &json!({"symbols": ["AAPL"]}),
+                None,
             )
             .await,
             "must call",
@@ -227,28 +237,61 @@ mod tests {
         );
     }
 
+    #[tokio::test]
+    async fn the_bearer_travels_on_every_request_of_the_session() {
+        // MDS's MCP surface is behind the estate password: the session's
+        // bearer must be on the handshake and on the call, or the guard
+        // refuses the whole session.
+        let server = FakeToolServer::start().await;
+        let url = server.url();
+        let _ = expect_ok(
+            call_tool(
+                &streamable(&url),
+                "get_prices",
+                &json!({}),
+                Some("estate-bearer"),
+            )
+            .await,
+            "must call",
+        );
+        assert_eq!(
+            server.seen_auth(),
+            vec![
+                Some("Bearer estate-bearer".to_owned()),
+                Some("Bearer estate-bearer".to_owned()),
+                Some("Bearer estate-bearer".to_owned()),
+            ],
+            "initialize, the notification and tools/call all carry the bearer"
+        );
+    }
+
     /// A fake MCP server that answers `tools/list` with one tool and
-    /// `tools/call` with a fixed text result, counting the listings.
+    /// `tools/call` with a fixed text result, counting the listings and
+    /// recording the authorization header of every request.
     struct FakeToolServer {
         url: String,
         shutdown: Option<tokio::sync::oneshot::Sender<()>>,
         list_calls: std::sync::Arc<std::sync::atomic::AtomicU32>,
         last_arguments: std::sync::Arc<std::sync::Mutex<Option<Value>>>,
+        seen_auth: std::sync::Arc<std::sync::Mutex<Vec<Option<String>>>>,
     }
 
     impl FakeToolServer {
         async fn start() -> Self {
             let list_calls = std::sync::Arc::new(std::sync::atomic::AtomicU32::new(0));
             let last_arguments = std::sync::Arc::new(std::sync::Mutex::new(None::<Value>));
+            let seen_auth = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
             let app = {
                 let list_calls = std::sync::Arc::clone(&list_calls);
                 let last_arguments = std::sync::Arc::clone(&last_arguments);
+                let seen_auth = std::sync::Arc::clone(&seen_auth);
                 axum::Router::new().route(
                     "/mcp",
                     axum::routing::post(move |request: axum::extract::Request| {
                         let list_calls = std::sync::Arc::clone(&list_calls);
                         let last_arguments = std::sync::Arc::clone(&last_arguments);
-                        async move { handle(request, list_calls, last_arguments).await }
+                        let seen_auth = std::sync::Arc::clone(&seen_auth);
+                        async move { handle(request, list_calls, last_arguments, seen_auth).await }
                     }),
                 )
             };
@@ -261,28 +304,13 @@ mod tests {
                 Err(error) => panic!("bound address: {error}"),
             };
             let url = format!("http://{addr}/mcp");
-            let (shutdown, stopped) = tokio::sync::oneshot::channel();
-            std::thread::spawn(move || {
-                let runtime = match tokio::runtime::Builder::new_current_thread()
-                    .enable_all()
-                    .build()
-                {
-                    Ok(runtime) => runtime,
-                    Err(error) => panic!("fake server runtime: {error}"),
-                };
-                runtime.block_on(async {
-                    let _ = axum::serve(listener, app)
-                        .with_graceful_shutdown(async move {
-                            let _ = stopped.await;
-                        })
-                        .await;
-                });
-            });
+            let shutdown = spawn_server(listener, app);
             Self {
                 url,
                 shutdown: Some(shutdown),
                 list_calls,
                 last_arguments,
+                seen_auth,
             }
         }
 
@@ -300,6 +328,13 @@ mod tests {
                 .unwrap_or_else(std::sync::PoisonError::into_inner)
                 .clone()
         }
+
+        fn seen_auth(&self) -> Vec<Option<String>> {
+            self.seen_auth
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .clone()
+        }
     }
 
     impl Drop for FakeToolServer {
@@ -310,14 +345,50 @@ mod tests {
         }
     }
 
+    /// Serve `app` on its own thread until the returned sender is dropped.
+    fn spawn_server(
+        listener: tokio::net::TcpListener,
+        app: axum::Router,
+    ) -> tokio::sync::oneshot::Sender<()> {
+        let (shutdown, stopped) = tokio::sync::oneshot::channel();
+        std::thread::spawn(move || {
+            let runtime = match tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()
+            {
+                Ok(runtime) => runtime,
+                Err(error) => panic!("fake server runtime: {error}"),
+            };
+            runtime.block_on(async {
+                let _ = axum::serve(listener, app)
+                    .with_graceful_shutdown(async move {
+                        let _ = stopped.await;
+                    })
+                    .await;
+            });
+        });
+        shutdown
+    }
+
     async fn handle(
         request: axum::extract::Request,
         list_calls: std::sync::Arc<std::sync::atomic::AtomicU32>,
         last_arguments: std::sync::Arc<std::sync::Mutex<Option<Value>>>,
+        seen_auth: std::sync::Arc<std::sync::Mutex<Vec<Option<String>>>>,
     ) -> axum::response::Response {
         use axum::http::StatusCode;
         use axum::response::IntoResponse;
 
+        seen_auth
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .push(
+                request
+                    .headers()
+                    .get(axum::http::header::AUTHORIZATION)
+                    .and_then(|value| value.to_str().ok())
+                    .map(str::to_owned),
+            );
         let bytes = axum::body::to_bytes(request.into_body(), usize::MAX)
             .await
             .unwrap_or_default();

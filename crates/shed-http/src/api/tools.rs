@@ -58,14 +58,19 @@ pub struct DiscoveredTool {
 /// service whose block is unconfigured or unreachable is skipped, not fatal:
 /// the turn answers without those tools, as the source's empty listing does.
 /// `login` is never offered — it is the password door's, not the model's.
-pub async fn discover_tools(state: &AppCore) -> Vec<DiscoveredTool> {
+///
+/// The market data service's MCP surface is behind the estate password, so
+/// its session carries the caller's cached bearer; McTrader's MCP takes its
+/// credential in-band (see `inject_token`) and needs no bearer.
+pub async fn discover_tools(state: &AppCore, client_ip: Option<&str>) -> Vec<DiscoveredTool> {
     let mut out = Vec::new();
     for service in [Service::McpTrader, Service::Mds] {
         let config = service.config(state);
         if shed_mcp::preflight(config).is_err() {
             continue;
         }
-        match state.mcp_tools().tools_for(config).await {
+        let bearer = bearer_for(state, service, client_ip);
+        match state.mcp_tools().tools_for(config, bearer.as_deref()).await {
             Ok(tools) => out.extend(
                 tools
                     .into_iter()
@@ -227,7 +232,8 @@ async fn execute_tool_call(
     if let Some(token) = client_ip.and_then(|ip| state_token(state, entry.service, ip)) {
         inject_token(&mut arguments, &entry.tool.input_schema, &token);
     }
-    match shed_mcp::call_tool(config, &call.name, &arguments).await {
+    let bearer = bearer_for(state, entry.service, client_ip);
+    match shed_mcp::call_tool(config, &call.name, &arguments, bearer.as_deref()).await {
         Ok(result) if result.is_error => {
             if result.text.trim().is_empty() {
                 format!("The {} tool failed", call.name)
@@ -251,6 +257,15 @@ fn state_token(state: &AppCore, service: Service, client_ip: &str) -> Option<Str
     match service {
         Service::McpTrader => state.mcp_tokens().get(client_ip),
         Service::Mds => state.mds_tokens().get(client_ip),
+    }
+}
+
+/// The bearer the service's MCP guard accepts: the market data service is
+/// behind the estate password, McTrader's MCP is not.
+fn bearer_for(state: &AppCore, service: Service, client_ip: Option<&str>) -> Option<String> {
+    match service {
+        Service::McpTrader => None,
+        Service::Mds => client_ip.and_then(|ip| state.mds_tokens().get(ip)),
     }
 }
 

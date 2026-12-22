@@ -145,60 +145,41 @@ async fn handle_completion(
 }
 
 /// A fake MCP server: `initialize`, a scripted tool list, and `tools/call`
-/// answered with fixed text.
+/// answered with fixed text. The authorization header of every request is
+/// recorded, because the market data service's guard reads it.
 struct FakeMcp {
     url: String,
     shutdown: Option<tokio::sync::oneshot::Sender<()>>,
     calls: Arc<std::sync::Mutex<Vec<(String, Value)>>>,
+    seen_auth: Arc<std::sync::Mutex<Vec<Option<String>>>>,
 }
 
 impl FakeMcp {
     async fn start(tools: Value, call_text: &str) -> Self {
         let calls = Arc::new(std::sync::Mutex::new(Vec::<(String, Value)>::new()));
+        let seen_auth = Arc::new(std::sync::Mutex::new(Vec::new()));
         let app = {
             let calls = Arc::clone(&calls);
+            let seen_auth = Arc::clone(&seen_auth);
             let tools = Arc::new(tools);
             let call_text = call_text.to_owned();
             axum::Router::new().route(
                 "/mcp",
                 axum::routing::post(move |request: axum::extract::Request| {
                     let calls = Arc::clone(&calls);
+                    let seen_auth = Arc::clone(&seen_auth);
                     let tools = Arc::clone(&tools);
                     let call_text = call_text.clone();
-                    async move { handle_mcp(request, tools, call_text, calls).await }
+                    async move { handle_mcp(request, tools, call_text, calls, seen_auth).await }
                 }),
             )
         };
-        let listener = match tokio::net::TcpListener::bind("127.0.0.1:0").await {
-            Ok(listener) => listener,
-            Err(error) => panic!("fake MCP bind: {error}"),
-        };
-        let addr = match listener.local_addr() {
-            Ok(addr) => addr,
-            Err(error) => panic!("bound address: {error}"),
-        };
-        let url = format!("http://{addr}/mcp");
-        let (shutdown, stopped) = tokio::sync::oneshot::channel();
-        std::thread::spawn(move || {
-            let runtime = match tokio::runtime::Builder::new_current_thread()
-                .enable_all()
-                .build()
-            {
-                Ok(runtime) => runtime,
-                Err(error) => panic!("fake MCP runtime: {error}"),
-            };
-            runtime.block_on(async {
-                let _ = axum::serve(listener, app)
-                    .with_graceful_shutdown(async move {
-                        let _ = stopped.await;
-                    })
-                    .await;
-            });
-        });
+        let (url, shutdown) = serve_on_thread(app).await;
         Self {
             url,
             shutdown: Some(shutdown),
             calls,
+            seen_auth,
         }
     }
 
@@ -208,6 +189,13 @@ impl FakeMcp {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .last()
             .cloned()
+    }
+
+    fn seen_auth(&self) -> Vec<Option<String>> {
+        self.seen_auth
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone()
     }
 }
 
@@ -219,15 +207,58 @@ impl Drop for FakeMcp {
     }
 }
 
+/// Bind an ephemeral port and serve `app` on its own thread until the
+/// returned sender is dropped; the URL it answers on comes back with it.
+async fn serve_on_thread(app: axum::Router) -> (String, tokio::sync::oneshot::Sender<()>) {
+    let listener = match tokio::net::TcpListener::bind("127.0.0.1:0").await {
+        Ok(listener) => listener,
+        Err(error) => panic!("fake server bind: {error}"),
+    };
+    let addr = match listener.local_addr() {
+        Ok(addr) => addr,
+        Err(error) => panic!("bound address: {error}"),
+    };
+    let url = format!("http://{addr}/mcp");
+    let (shutdown, stopped) = tokio::sync::oneshot::channel();
+    std::thread::spawn(move || {
+        let runtime = match tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+        {
+            Ok(runtime) => runtime,
+            Err(error) => panic!("fake server runtime: {error}"),
+        };
+        runtime.block_on(async {
+            let _ = axum::serve(listener, app)
+                .with_graceful_shutdown(async move {
+                    let _ = stopped.await;
+                })
+                .await;
+        });
+    });
+    (url, shutdown)
+}
+
 async fn handle_mcp(
     request: axum::extract::Request,
     tools: Arc<Value>,
     call_text: String,
     calls: Arc<std::sync::Mutex<Vec<(String, Value)>>>,
+    seen_auth: Arc<std::sync::Mutex<Vec<Option<String>>>>,
 ) -> axum::response::Response {
     use axum::http::StatusCode;
     use axum::response::IntoResponse;
 
+    seen_auth
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .push(
+            request
+                .headers()
+                .get(axum::http::header::AUTHORIZATION)
+                .and_then(|value| value.to_str().ok())
+                .map(str::to_owned),
+        );
     let bytes = axum::body::to_bytes(request.into_body(), usize::MAX)
         .await
         .unwrap_or_default();
@@ -238,31 +269,7 @@ async fn handle_mcp(
     let result = match method {
         "initialize" => json!({"protocolVersion": "2025-03-26"}),
         "tools/list" => json!({"tools": &*tools}),
-        "tools/call" => {
-            let name = payload
-                .get("params")
-                .and_then(|params| params.get("name"))
-                .and_then(Value::as_str)
-                .unwrap_or_default()
-                .to_owned();
-            let arguments = payload
-                .get("params")
-                .and_then(|params| params.get("arguments"))
-                .cloned()
-                .unwrap_or(Value::Null);
-            calls
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner)
-                .push((name.clone(), arguments));
-            // McTrader's own `login` answers the password back as the token;
-            // every other tool answers the scripted text.
-            let text = if name == "login" {
-                "session-jwt".to_owned()
-            } else {
-                call_text.clone()
-            };
-            json!({"content": [{"type": "text", "text": text}]})
-        }
+        "tools/call" => call_result(&payload, &call_text, &calls),
         _ => return StatusCode::ACCEPTED.into_response(),
     };
     (
@@ -270,6 +277,37 @@ async fn handle_mcp(
         json!({"jsonrpc": "2.0", "id": id, "result": result}).to_string(),
     )
         .into_response()
+}
+
+/// The scripted answer to a tool call, recorded on the way. McTrader's own
+/// `login` answers the password back as the token; every other tool answers
+/// the fixed text.
+fn call_result(
+    payload: &Value,
+    call_text: &str,
+    calls: &std::sync::Mutex<Vec<(String, Value)>>,
+) -> Value {
+    let name = payload
+        .get("params")
+        .and_then(|params| params.get("name"))
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_owned();
+    let arguments = payload
+        .get("params")
+        .and_then(|params| params.get("arguments"))
+        .cloned()
+        .unwrap_or(Value::Null);
+    calls
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .push((name.clone(), arguments));
+    let text = if name == "login" {
+        "session-jwt".to_owned()
+    } else {
+        call_text.to_owned()
+    };
+    json!({"content": [{"type": "text", "text": text}]})
 }
 
 fn last_call(mcp: &FakeMcp) -> (String, Value) {
@@ -302,24 +340,30 @@ fn text_reply(text: &str) -> Value {
 }
 
 fn state(engine: &FakeEngine, mcp: &FakeMcp) -> AppState {
+    state_with(engine, mcp, &[])
+}
+
+fn state_with(engine: &FakeEngine, mcp: &FakeMcp, extra: &[(&str, &str)]) -> AppState {
     let storage = std::env::temp_dir().join(format!("shed-http-tools-{}", std::process::id()));
-    let source = EnvSource::from_file_values(
-        [
-            (
-                "STORAGE_ROOT".to_owned(),
-                storage.to_string_lossy().into_owned(),
-            ),
-            ("LM_ENGINE_HOST".to_owned(), engine.url.clone()),
-            ("AI_MODEL".to_owned(), "test-model".to_owned()),
-            (
-                "MCTRADER_MCP_TRANSPORT".to_owned(),
-                "streamable-http".to_owned(),
-            ),
-            ("MCTRADER_MCP_URL".to_owned(), mcp.url.clone()),
-        ]
-        .into_iter()
-        .collect(),
+    let mut pairs: Vec<(String, String)> = vec![
+        (
+            "STORAGE_ROOT".to_owned(),
+            storage.to_string_lossy().into_owned(),
+        ),
+        ("LM_ENGINE_HOST".to_owned(), engine.url.clone()),
+        ("AI_MODEL".to_owned(), "test-model".to_owned()),
+        (
+            "MCTRADER_MCP_TRANSPORT".to_owned(),
+            "streamable-http".to_owned(),
+        ),
+        ("MCTRADER_MCP_URL".to_owned(), mcp.url.clone()),
+    ];
+    pairs.extend(
+        extra
+            .iter()
+            .map(|(key, value)| ((*key).to_owned(), (*value).to_owned())),
     );
+    let source = EnvSource::from_file_values(pairs.into_iter().collect());
     let config = match AppConfig::from_source(&source, &base_dir()) {
         Ok(config) => config,
         Err(error) => panic!("test config: {error}"),
@@ -511,6 +555,60 @@ async fn a_caller_without_a_token_gets_no_injection() {
         json!({"symbol": "AAPL"}),
         "no token was cached for this address, so nothing is injected"
     );
+}
+
+#[tokio::test]
+async fn an_mds_call_carries_the_callers_cached_bearer() {
+    // The market data service's MCP surface is behind the estate password:
+    // the caller's cached bearer must ride on the session, or the guard
+    // refuses discovery and the call alike. The two services get distinct
+    // fakes — the tool cache is keyed by URL, and the engine's call must
+    // route to the market data service, so the tool names differ.
+    let mctrader = FakeMcp::start(
+        json!([{"name": "analyse_symbol", "description": "Analysis", "inputSchema": {"type": "object"}}]),
+        "analysis-json",
+    )
+    .await;
+    let mds = FakeMcp::start(
+        json!([{"name": "get_price", "description": "Price", "inputSchema": {"type": "object"}}]),
+        "nvda-json",
+    )
+    .await;
+    let engine = FakeEngine::start(vec![
+        tool_call_reply("get_price", r#"{"symbol": "NVDA", "country_code": "US"}"#),
+        text_reply("done"),
+    ])
+    .await;
+    let state = state_with(
+        &engine,
+        &mctrader,
+        &[
+            ("MDS_MCP_TRANSPORT", "streamable-http"),
+            ("MDS_MCP_URL", &mds.url),
+        ],
+    );
+    // The caller signed in through the market data door earlier in the day.
+    state.mds_tokens().store("198.51.100.7", "estate-bearer");
+
+    let (status, payload) = chat(
+        state.clone(),
+        json!({"message": "price?"}),
+        Some("198.51.100.7"),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{payload}");
+    let seen = mds.seen_auth();
+    assert!(
+        !seen.is_empty(),
+        "the market data service was reached at all"
+    );
+    assert!(
+        seen.iter()
+            .all(|auth| auth.as_deref() == Some("Bearer estate-bearer")),
+        "every request of the market data session carries the bearer: {seen:?}"
+    );
+    let (name, _) = last_call(&mds);
+    assert_eq!(name, "get_price");
 }
 
 /// One of the two password doors, over the same router the chat uses.

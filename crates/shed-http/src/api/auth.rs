@@ -33,6 +33,11 @@ pub async fn mcp_auth(state: State<AppState>, id: RequestId, request: Request) -
     let config = state.config.mcp.clone();
     let cache = state.mcp_tokens().clone();
     let headers = request.headers().clone();
+    // The socket peer the session-token cache falls back to; absent in the router's own tests.
+    let remote = request
+        .extensions()
+        .get::<axum::extract::connect_info::ConnectInfo<std::net::SocketAddr>>()
+        .map(|info| info.0.ip());
     let body = json_object(request).await;
     let Some(password) = password_of(&body) else {
         return api_error_response(
@@ -50,7 +55,7 @@ pub async fn mcp_auth(state: State<AppState>, id: RequestId, request: Request) -
             api_error_response("Invalid password", 401, "mcp_auth_failed", None, &id.0)
         }
         Ok(token) => {
-            store_token(&headers, &cache, &token);
+            store_token(&headers, &cache, &token, remote);
             jsonify(&json!({"ok": true, "token": token}))
         }
         Err(message) => api_error_response(&message, 500, "mcp_auth_failed", None, &id.0),
@@ -62,6 +67,11 @@ pub async fn mds_auth(state: State<AppState>, id: RequestId, request: Request) -
     let base_url = state.config.mds_base_url.clone();
     let cache = state.mds_tokens().clone();
     let headers = request.headers().clone();
+    // The socket peer the session-token cache falls back to; absent in the router's own tests.
+    let remote = request
+        .extensions()
+        .get::<axum::extract::connect_info::ConnectInfo<std::net::SocketAddr>>()
+        .map(|info| info.0.ip());
     let body = json_object(request).await;
     let Some(password) = password_of(&body) else {
         return api_error_response(
@@ -75,7 +85,7 @@ pub async fn mds_auth(state: State<AppState>, id: RequestId, request: Request) -
 
     match rest_login(&base_url, &password).await {
         Ok(token) => {
-            store_token(&headers, &cache, &token);
+            store_token(&headers, &cache, &token, remote);
             jsonify(&json!({"ok": true, "token": token}))
         }
         Err(LoginRefused::InvalidPassword) => {
@@ -100,8 +110,13 @@ fn password_of(body: &serde_json::Map<String, Value>) -> Option<String> {
     }
 }
 
-fn store_token(headers: &HeaderMap, cache: &IpTokenCache, token: &str) {
-    if let Some(client_ip) = client_ip(headers) {
+fn store_token(
+    headers: &HeaderMap,
+    cache: &IpTokenCache,
+    token: &str,
+    remote: Option<std::net::IpAddr>,
+) {
+    if let Some(client_ip) = client_ip(headers, remote) {
         cache.store(&client_ip, token);
     }
 }
@@ -113,19 +128,19 @@ fn rejected_login_token(token: &str) -> bool {
     token.trim().to_lowercase().starts_with("error")
 }
 
-/// `request_client_ip` (`agent.py:9213-9223`) minus the socket peer: the
-/// proxy headers are what the tunnel deployment actually carries, and a
-/// direct connection has no address to key the cache by — the token is
-/// still returned, it is just not cached. `api/chat.rs` reads it to know
-/// which session token a tool call may carry.
-pub(crate) fn client_ip(headers: &HeaderMap) -> Option<String> {
+/// `request_client_ip` (`agent.py:9213-9223`): the proxy headers first —
+/// they are what the tunnel deployment carries — then the socket peer, the
+/// `remote_addr` fallback a direct connection has. `api/chat.rs` reads it to
+/// know which session token a tool call may carry.
+pub(crate) fn client_ip(headers: &HeaderMap, remote: Option<std::net::IpAddr>) -> Option<String> {
     let cf = headers
         .get("cf-connecting-ip")
         .and_then(|value| value.to_str().ok());
     let forwarded = headers
         .get("x-forwarded-for")
         .and_then(|value| value.to_str().ok());
-    shed_conversation::resolve_client_ip(cf, forwarded, None)
+    let remote = remote.map(|addr| addr.to_string());
+    shed_conversation::resolve_client_ip(cf, forwarded, remote.as_deref())
 }
 
 /// How the REST login refused.
