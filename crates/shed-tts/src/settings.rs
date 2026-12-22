@@ -12,7 +12,7 @@ const DELIVERY_RATES: [(&str, f64, f64); 3] = [
 ];
 
 const TONES: [(&str, f64, f64, f64); 7] = [
-    ("alluring", 0.95, -20.0, 0.8),
+    ("alluring", 0.95, -40.0, 0.8),
     ("whisper", 0.85, -6.0, 0.5),
     ("cheerful", 1.08, 6.0, 1.0),
     ("somber", 0.85, -8.0, 0.9),
@@ -143,11 +143,11 @@ mod tests {
 
     #[test]
     fn the_alluring_tone_reads_the_numbers_the_user_set() {
-        // 0.95 rate, -20 Hz pitch, 0.8 volume: a little slower, a deeper drop,
+        // 0.95 rate, -40 Hz pitch, 0.8 volume: a little slower, a deeper drop,
         // softer. The source's table keeps 0.9 / -16 / 0.85 (docs/PARITY.md).
         let (rate, pitch, volume) = tts_settings("normal", "alluring", 1.0);
         assert!((rate - 0.95).abs() < f64::EPSILON);
-        assert!((pitch - 52.0).abs() < f64::EPSILON, "72 - 20");
+        assert!((pitch - 32.0).abs() < f64::EPSILON, "72 - 40");
         assert_eq!(volume, Some(0.8));
     }
 
