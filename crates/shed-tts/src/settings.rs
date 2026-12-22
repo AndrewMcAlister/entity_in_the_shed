@@ -31,11 +31,19 @@ pub const ASIDE_RATE_MULTIPLIER: f64 = 1.25;
 /// than normal speech.
 pub const ASIDE_VOLUME_MULTIPLIER: f64 = 0.7;
 
+/// The voice scene-setting prose is read in: a different female voice from
+/// the character's, a plain English one without a strong accent. The user
+/// chose it; the dialogue around the aside keeps the selected voice.
+pub const NARRATOR_VOICE: &str = "en-GB-LibbyNeural";
+
 /// One synthesis request's worth of text, and the delivery it is read at.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SpokenSegment {
     /// The text to speak, without its wrapper brackets.
     pub text: String,
+    /// The voice this segment is read in: the selected one for dialogue,
+    /// [`NARRATOR_VOICE`] for scene-setting prose.
+    pub voice: String,
     /// The rate multiplier this segment is read at.
     pub rate: f64,
     /// The voice depth, in Hz where 72 is neutral.
@@ -48,12 +56,13 @@ pub struct SpokenSegment {
 ///
 /// Square-bracket scene text is dropped and the rest is spoken in order; a
 /// round-bracket aside is read at [`ASIDE_RATE_MULTIPLIER`] the rate and
-/// [`ASIDE_VOLUME_MULTIPLIER`] the volume of the dialogue around it.
-/// Whitespace-only runs are skipped: a provider asked for nothing returns
-/// nothing.
+/// [`ASIDE_VOLUME_MULTIPLIER`] the volume of the dialogue around it, in
+/// [`NARRATOR_VOICE`] rather than the selected voice. Whitespace-only runs
+/// are skipped: a provider asked for nothing returns nothing.
 #[must_use]
 pub fn spoken_segments(
     text: &str,
+    voice: &str,
     rate: f64,
     pitch: f64,
     volume: Option<f64>,
@@ -82,8 +91,14 @@ pub fn spoken_segments(
             } else {
                 volume
             };
+            let segment_voice = if segment.kind == shed_text::SegmentKind::Aside {
+                NARRATOR_VOICE
+            } else {
+                voice
+            };
             Some(SpokenSegment {
                 text: text.to_owned(),
+                voice: segment_voice.to_owned(),
                 rate,
                 pitch,
                 volume,
@@ -151,10 +166,13 @@ mod tests {
         assert_eq!(volume, Some(0.8));
     }
 
+    const TEST_VOICE: &str = "en-US-AriaNeural";
+
     #[test]
     fn an_aside_is_read_a_quarter_faster_and_thirty_percent_quieter() {
         let segments = spoken_segments(
             "Hello (leans back with a knowing smile) there.",
+            TEST_VOICE,
             1.0,
             72.0,
             None,
@@ -164,18 +182,21 @@ mod tests {
             [
                 SpokenSegment {
                     text: "Hello".to_owned(),
+                    voice: TEST_VOICE.to_owned(),
                     rate: 1.0,
                     pitch: 72.0,
                     volume: None,
                 },
                 SpokenSegment {
                     text: "leans back with a knowing smile".to_owned(),
+                    voice: NARRATOR_VOICE.to_owned(),
                     rate: 1.25,
                     pitch: 72.0,
                     volume: Some(0.7),
                 },
                 SpokenSegment {
                     text: "there.".to_owned(),
+                    voice: TEST_VOICE.to_owned(),
                     rate: 1.0,
                     pitch: 72.0,
                     volume: None,
@@ -185,10 +206,21 @@ mod tests {
     }
 
     #[test]
+    fn the_aside_is_read_in_the_narrator_voice_and_the_dialogue_in_the_selected_one() {
+        // The user's rule: scene-setting prose is a different female voice,
+        // a plain English one; the dialogue keeps the character's.
+        let segments = spoken_segments("Hello (aside) there.", TEST_VOICE, 1.0, 72.0, None);
+        assert_eq!(segments[0].voice, TEST_VOICE);
+        assert_eq!(segments[1].voice, NARRATOR_VOICE);
+        assert_eq!(segments[2].voice, TEST_VOICE);
+        assert_eq!(NARRATOR_VOICE, "en-GB-LibbyNeural");
+    }
+
+    #[test]
     fn the_aside_volume_lays_on_top_of_the_requests_own() {
         // A tone that already softened the reply (alluring's 0.8) softens the
         // aside again: 0.8 * 0.7 = 0.56.
-        let segments = spoken_segments("Hello (aside) there.", 1.0, 72.0, Some(0.8));
+        let segments = spoken_segments("Hello (aside) there.", TEST_VOICE, 1.0, 72.0, Some(0.8));
         let aside = segments
             .iter()
             .find(|segment| segment.text == "aside")
@@ -201,11 +233,12 @@ mod tests {
 
     #[test]
     fn scene_text_is_dropped_and_its_punctuation_goes_back_to_the_words() {
-        let segments = spoken_segments("He was born [in London].", 1.0, 72.0, None);
+        let segments = spoken_segments("He was born [in London].", TEST_VOICE, 1.0, 72.0, None);
         assert_eq!(
             segments,
             [SpokenSegment {
                 text: "He was born.".to_owned(),
+                voice: TEST_VOICE.to_owned(),
                 rate: 1.0,
                 pitch: 72.0,
                 volume: None,
@@ -216,7 +249,7 @@ mod tests {
     #[test]
     fn the_aside_rate_stays_inside_the_request_rate_window() {
         // A request already at the window's top cannot push an aside past it.
-        let segments = spoken_segments("Hello (aside) there.", 1.4, 72.0, None);
+        let segments = spoken_segments("Hello (aside) there.", TEST_VOICE, 1.4, 72.0, None);
         let aside = segments
             .iter()
             .find(|segment| segment.text == "aside")
@@ -226,7 +259,7 @@ mod tests {
 
     #[test]
     fn whitespace_only_runs_are_not_requested() {
-        let segments = spoken_segments("() Hello ()", 1.0, 72.0, None);
+        let segments = spoken_segments("() Hello ()", TEST_VOICE, 1.0, 72.0, None);
         assert_eq!(segments.len(), 1);
         assert_eq!(segments[0].text, "Hello");
     }

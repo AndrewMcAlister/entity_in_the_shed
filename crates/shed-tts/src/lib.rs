@@ -24,5 +24,5 @@ pub use catalog::{
 pub use edge::{synthesize_edge, synthesize_edge_spoken, token, EdgeSynthesisError};
 pub use settings::{
     edge_pitch_string, edge_rate_string, edge_volume_string, spoken_segments, tts_settings,
-    SpokenSegment, ASIDE_RATE_MULTIPLIER, ASIDE_VOLUME_MULTIPLIER,
+    SpokenSegment, ASIDE_RATE_MULTIPLIER, ASIDE_VOLUME_MULTIPLIER, NARRATOR_VOICE,
 };

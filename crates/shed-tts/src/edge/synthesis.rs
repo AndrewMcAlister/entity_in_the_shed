@@ -59,9 +59,10 @@ pub async fn synthesize_edge(
 }
 
 /// Speak a bracketed reply: every spoken segment is its own request, at its
-/// own rate — a round-bracket aside a quarter faster than the dialogue around
-/// it, square-bracket scene text dropped — and the audio is concatenated the
-/// way [`synthesize_edge`] concatenates its chunks. Every request asks for the
+/// own rate and in its own voice — a round-bracket aside a quarter faster,
+/// thirty percent quieter, and in [`crate::settings::NARRATOR_VOICE`];
+/// square-bracket scene text dropped — and the audio is concatenated the way
+/// [`synthesize_edge`] concatenates its chunks. Every request asks for the
 /// same output format, so the concatenation is the same bytes the browser
 /// already plays for a multi-chunk reply.
 ///
@@ -76,10 +77,11 @@ pub async fn synthesize_edge_spoken(
     volume: Option<f64>,
     timeout_seconds: u64,
 ) -> Result<Vec<u8>, EdgeSynthesisError> {
-    let segments = crate::settings::spoken_segments(text, rate, pitch, volume);
+    let segments = crate::settings::spoken_segments(text, voice, rate, pitch, volume);
     let segments = if segments.is_empty() {
         vec![crate::settings::SpokenSegment {
             text: text.to_owned(),
+            voice: voice.to_owned(),
             rate,
             pitch,
             volume,
@@ -92,7 +94,7 @@ pub async fn synthesize_edge_spoken(
     for segment in segments {
         let part = synthesize_edge(
             &segment.text,
-            voice,
+            &segment.voice,
             &crate::settings::edge_rate_string(segment.rate),
             &crate::settings::edge_pitch_string(segment.pitch),
             &segment
