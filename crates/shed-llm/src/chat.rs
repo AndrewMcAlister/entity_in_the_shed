@@ -23,6 +23,18 @@ pub struct ChatCompletion {
     pub content: String,
     pub finish_reason: String,
     pub usage: Value,
+    /// The tool calls the model asked for, in the order it asked for them.
+    pub tool_calls: Vec<ToolCall>,
+}
+
+/// One `choices[0].message.tool_calls[]` entry: the id the follow-up
+/// `role:"tool"` message answers, the tool's name, and its arguments —
+/// the wire's JSON *string*, parsed, or the raw string when it is not JSON.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ToolCall {
+    pub id: String,
+    pub name: String,
+    pub arguments: Value,
 }
 
 pub fn chat_url(transport: &LmTransport) -> String {
@@ -96,7 +108,42 @@ fn parse_chat_completion(payload: &Value) -> ChatCompletion {
             .unwrap_or("")
             .to_owned(),
         usage: payload.get("usage").cloned().unwrap_or_else(|| json!({})),
+        tool_calls: parse_tool_calls(choice),
     }
+}
+
+fn parse_tool_calls(choice: Option<&Value>) -> Vec<ToolCall> {
+    choice
+        .and_then(|choice| choice.get("message"))
+        .and_then(|message| message.get("tool_calls"))
+        .and_then(Value::as_array)
+        .map(|calls| calls.iter().filter_map(parse_tool_call).collect())
+        .unwrap_or_default()
+}
+
+fn parse_tool_call(call: &Value) -> Option<ToolCall> {
+    let function = call.get("function")?;
+    let name = function
+        .get("name")
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .trim();
+    if name.is_empty() {
+        return None;
+    }
+    let raw = function
+        .get("arguments")
+        .and_then(Value::as_str)
+        .unwrap_or("{}");
+    Some(ToolCall {
+        id: call
+            .get("id")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_owned(),
+        name: name.to_owned(),
+        arguments: serde_json::from_str(raw).unwrap_or_else(|_| Value::String(raw.to_owned())),
+    })
 }
 
 #[cfg(test)]
@@ -121,6 +168,65 @@ mod tests {
         assert_eq!(completion.content, "Hello");
         assert_eq!(completion.finish_reason, "stop");
         assert_eq!(completion.usage["completion_tokens"], json!(3));
+    }
+
+    #[test]
+    fn tool_calls_come_from_the_first_choice() {
+        let completion = parse_chat_completion(&json!({
+            "choices": [{
+                "message": {
+                    "content": null,
+                    "tool_calls": [
+                        {"id": "call_1", "type": "function",
+                         "function": {"name": "get_prices", "arguments": "{\"symbols\": [\"AAPL\"]}"}},
+                        {"id": "call_2", "type": "function",
+                         "function": {"name": "screen_market", "arguments": "{}"}}
+                    ]
+                },
+                "finish_reason": "tool_calls"
+            }]
+        }));
+        assert_eq!(completion.tool_calls.len(), 2);
+        assert_eq!(completion.tool_calls[0].id, "call_1");
+        assert_eq!(completion.tool_calls[0].name, "get_prices");
+        assert_eq!(
+            completion.tool_calls[0].arguments,
+            json!({"symbols": ["AAPL"]}),
+            "the wire's JSON string is parsed"
+        );
+        assert_eq!(completion.tool_calls[1].arguments, json!({}));
+    }
+
+    #[test]
+    fn a_malformed_tool_call_is_dropped_and_unparseable_arguments_survive_as_text() {
+        let completion = parse_chat_completion(&json!({
+            "choices": [{
+                "message": {
+                    "tool_calls": [
+                        {"id": "x", "function": {"name": "", "arguments": "{}"}},
+                        {"id": "y", "function": {"name": "get_prices", "arguments": "not json"}}
+                    ]
+                }
+            }]
+        }));
+        assert_eq!(
+            completion.tool_calls.len(),
+            1,
+            "a nameless call is not a call"
+        );
+        assert_eq!(
+            completion.tool_calls[0].arguments,
+            json!("not json"),
+            "unparseable arguments are kept verbatim for the server to refuse"
+        );
+    }
+
+    #[test]
+    fn a_reply_without_tool_calls_has_none() {
+        let completion = parse_chat_completion(&json!({
+            "choices": [{"message": {"content": "Hello"}, "finish_reason": "stop"}]
+        }));
+        assert!(completion.tool_calls.is_empty());
     }
 
     #[test]
