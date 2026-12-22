@@ -54,6 +54,9 @@ pub struct AppConfig {
     /// Where the model files live on disk — the root the disk scan walks.
     pub lm_studio: LmStudio,
     pub mcp: McpConfig,
+    /// The market data service's MCP block (`MDS_MCP_*`): a second MCP
+    /// service with its own endpoint and its own login password.
+    pub mds_mcp: McpConfig,
     pub host: String,
     pub port: u16,
     /// `OPENAI_API_KEY` (`agent.py:458`): non-blank is the only thing
@@ -102,6 +105,7 @@ impl AppConfig {
             lm: LmEngine::from_source(src),
             lm_studio: LmStudio::from_source(src),
             mcp: McpConfig::from_source(src)?,
+            mds_mcp: McpConfig::mds_from_source(src)?,
             host: getenv_str(src, "APP_HOST", "0.0.0.0").trim().to_owned(),
             port: parse_port(src)?,
             openai_api_key: getenv_str(src, "OPENAI_API_KEY", "").trim().to_owned(),
@@ -178,10 +182,53 @@ impl EntitySettings {
     }
 }
 
-/// The McTrader MCP block (`agent.py:470–476`, `1764–1802`). Stage 1 parses
-/// and validates it for `/health`; the live session arrives at Stage 5.
+/// The eight environment names of one MCP service block. Spelled out per
+/// service rather than assembled from a prefix because the settings gate
+/// reads the read-set from string literals in this crate's sources.
+#[derive(Debug, Clone, Copy)]
+struct McpKeys {
+    server_name: &'static str,
+    transport: &'static str,
+    command: &'static str,
+    args: &'static str,
+    env: &'static str,
+    url: &'static str,
+    timeout: &'static str,
+    cache_ttl: &'static str,
+}
+
+/// The McTrader block (`agent.py:470–476`, `1764–1802`).
+const MCTRADER_MCP_KEYS: McpKeys = McpKeys {
+    server_name: "MCTRADER_MCP_SERVER_NAME",
+    transport: "MCTRADER_MCP_TRANSPORT",
+    command: "MCTRADER_MCP_COMMAND",
+    args: "MCTRADER_MCP_ARGS",
+    env: "MCTRADER_MCP_ENV",
+    url: "MCTRADER_MCP_URL",
+    timeout: "MCTRADER_MCP_TIMEOUT",
+    cache_ttl: "MCTRADER_MCP_CACHE_TTL",
+};
+
+/// The market data service block: the same eight knobs under `MDS_MCP_`,
+/// because MDS is a second MCP service with its own endpoint and its own
+/// login password (the two passwords are never interchangeable).
+const MDS_MCP_KEYS: McpKeys = McpKeys {
+    server_name: "MDS_MCP_SERVER_NAME",
+    transport: "MDS_MCP_TRANSPORT",
+    command: "MDS_MCP_COMMAND",
+    args: "MDS_MCP_ARGS",
+    env: "MDS_MCP_ENV",
+    url: "MDS_MCP_URL",
+    timeout: "MDS_MCP_TIMEOUT",
+    cache_ttl: "MDS_MCP_CACHE_TTL",
+};
+
+/// One MCP service block — McTrader (`MCTRADER_MCP_*`) or the market data
+/// service (`MDS_MCP_*`). Stage 1 parses and validates it for `/health`; the
+/// live session arrives at Stage 5.
 #[derive(Debug, Clone)]
 pub struct McpConfig {
+    keys: McpKeys,
     pub server_name: String,
     transport_setting: String,
     pub command: String,
@@ -198,31 +245,39 @@ impl McpConfig {
     /// Parse the `MCTRADER_MCP_*` block from an environment source. Public so
     /// the HTTP layer's byte-parity tests can build synthetic configs.
     pub fn from_source(src: &EnvSource) -> Result<Self, ConfigError> {
-        let server_name = getenv_str(src, "MCTRADER_MCP_SERVER_NAME", "mctrader")
+        Self::from_keys(src, &MCTRADER_MCP_KEYS, "mctrader")
+    }
+
+    /// Parse the `MDS_MCP_*` block: the McTrader block's shape under the
+    /// market data service's own names, with `mds` as the blank-name fallback.
+    pub fn mds_from_source(src: &EnvSource) -> Result<Self, ConfigError> {
+        Self::from_keys(src, &MDS_MCP_KEYS, "mds")
+    }
+
+    fn from_keys(
+        src: &EnvSource,
+        keys: &McpKeys,
+        default_server_name: &str,
+    ) -> Result<Self, ConfigError> {
+        let server_name = getenv_str(src, keys.server_name, default_server_name)
             .trim()
             .to_owned();
         let server_name = if server_name.is_empty() {
-            "mctrader".to_owned()
+            default_server_name.to_owned()
         } else {
             server_name
         };
-        let timeout_raw = getenv_int(src, "MCTRADER_MCP_TIMEOUT", 600).max(1);
+        let timeout_raw = getenv_int(src, keys.timeout, 600).max(1);
         Ok(Self {
+            keys: *keys,
             server_name,
-            transport_setting: getenv_str(src, "MCTRADER_MCP_TRANSPORT", "")
-                .trim()
-                .to_lowercase(),
-            command: getenv_str(src, "MCTRADER_MCP_COMMAND", "")
-                .trim()
-                .to_owned(),
-            args: parse_json_list(
-                "MCTRADER_MCP_ARGS",
-                &getenv_str(src, "MCTRADER_MCP_ARGS", ""),
-            )?,
-            env: parse_json_map("MCTRADER_MCP_ENV", &getenv_str(src, "MCTRADER_MCP_ENV", ""))?,
-            url: getenv_str(src, "MCTRADER_MCP_URL", "").trim().to_owned(),
+            transport_setting: getenv_str(src, keys.transport, "").trim().to_lowercase(),
+            command: getenv_str(src, keys.command, "").trim().to_owned(),
+            args: parse_json_list(keys.args, &getenv_str(src, keys.args, ""))?,
+            env: parse_json_map(keys.env, &getenv_str(src, keys.env, ""))?,
+            url: getenv_str(src, keys.url, "").trim().to_owned(),
             timeout_seconds: timeout_raw.max(5),
-            cache_ttl_seconds: getenv_int(src, "MCTRADER_MCP_CACHE_TTL", 30).max(5),
+            cache_ttl_seconds: getenv_int(src, keys.cache_ttl, 30).max(5),
         })
     }
 
@@ -247,17 +302,22 @@ impl McpConfig {
     }
 
     /// `validate_mctrader_mcp_config` (`agent.py:1793–1802`). The messages
-    /// are contract text: `/health` surfaces them verbatim in `error`.
+    /// are contract text: `/health` surfaces them verbatim in `error`, and
+    /// the MDS block's copy names its own keys.
     pub fn validate(&self) -> Result<(), String> {
+        let keys = &self.keys;
         let transport = self.transport();
         if transport.is_empty() {
-            return Err("Set MCTRADER_MCP_COMMAND, MCTRADER_MCP_URL, or set MCTRADER_MCP_TRANSPORT explicitly.".to_owned());
+            return Err(format!(
+                "Set {}, {}, or set {} explicitly.",
+                keys.command, keys.url, keys.transport
+            ));
         }
         if transport == "stdio" && self.command.trim().is_empty() {
-            return Err("MCTRADER_MCP_COMMAND is not configured".to_owned());
+            return Err(format!("{} is not configured", keys.command));
         }
         if matches!(transport, "sse" | "streamable-http") && self.url.trim().is_empty() {
-            return Err("MCTRADER_MCP_URL is not configured".to_owned());
+            return Err(format!("{} is not configured", keys.url));
         }
         Ok(())
     }
@@ -369,6 +429,13 @@ mod tests {
         }
     }
 
+    fn mds(pairs: &[(&str, &str)]) -> McpConfig {
+        match McpConfig::mds_from_source(&src(pairs)) {
+            Ok(config) => config,
+            Err(error) => panic!("unexpected MDS parse failure: {error}"),
+        }
+    }
+
     #[test]
     fn transport_resolution_matrix() {
         let explicit = mcp(&[("MCTRADER_MCP_TRANSPORT", "streamable-http")]);
@@ -426,6 +493,43 @@ mod tests {
     }
 
     #[test]
+    fn the_mds_block_mirrors_mctrader_under_its_own_names() {
+        // The two services are configured independently: a blank MDS name
+        // falls back to `mds`, the floors are the same, and the validation
+        // text names MDS keys so an operator is told which block to fill in.
+        let config = mds(&[
+            ("MDS_MCP_SERVER_NAME", "  "),
+            ("MDS_MCP_TIMEOUT", "2"),
+            ("MDS_MCP_CACHE_TTL", "1"),
+        ]);
+        assert_eq!(config.server_name, "mds", "blank name falls back");
+        assert_eq!(config.timeout_seconds, 5);
+        assert_eq!(config.cache_ttl_seconds, 5);
+        assert_eq!(
+            config.validate().err(),
+            Some(
+                "Set MDS_MCP_COMMAND, MDS_MCP_URL, or set MDS_MCP_TRANSPORT explicitly.".to_owned()
+            )
+        );
+        let good = mds(&[
+            ("MDS_MCP_TRANSPORT", "streamable-http"),
+            ("MDS_MCP_URL", "http://h"),
+        ]);
+        assert_eq!(good.validate(), Ok(()));
+        // The McTrader block reads its own names and never the MDS ones.
+        assert!(mcp(&[("MDS_MCP_URL", "http://h")]).validate().is_err());
+    }
+
+    #[test]
+    fn bad_mds_json_env_values_fail_naming_the_key() {
+        let error = match McpConfig::mds_from_source(&src(&[("MDS_MCP_ARGS", "not-json")])) {
+            Ok(_) => panic!("bad ARGS must fail the load"),
+            Err(error) => error,
+        };
+        assert!(error.0.contains("MDS_MCP_ARGS"), "{error}");
+    }
+
+    #[test]
     fn bad_json_env_values_fail_naming_the_key() {
         let error = match McpConfig::from_source(&src(&[("MCTRADER_MCP_ARGS", "not-json")])) {
             Ok(_) => panic!("bad ARGS must fail the load"),
@@ -445,29 +549,44 @@ mod tests {
         assert_eq!(LogLevel::Warn.label(), "WARNING");
     }
 
+    fn full_load_pairs(root_text: &str) -> Vec<(&'static str, String)> {
+        [
+            ("STORAGE_ROOT", root_text.to_owned()),
+            ("LOG_LEVEL", "warning".to_owned()),
+            ("AI_MODEL", " model:latest ".to_owned()),
+            (
+                "LM_ENGINE_NORMAL_MODEL",
+                "registry:5000/m:latest".to_owned(),
+            ),
+            ("LM_ENGINE_HOST", "http://127.0.0.1:8080/".to_owned()),
+            ("LMSTUDIO_MODELS_DIR", r" D:\Models ".to_owned()),
+            ("MCTRADER_MCP_URL", "http://127.0.0.1:8100/mcp".to_owned()),
+            ("MCTRADER_MCP_TRANSPORT", "streamable-http".to_owned()),
+            ("MDS_MCP_URL", "http://127.0.0.1:8101/mcp".to_owned()),
+            ("MDS_MCP_TRANSPORT", "streamable-http".to_owned()),
+            ("APP_HOST", " 127.0.0.1 ".to_owned()),
+            ("APP_PORT", "5199".to_owned()),
+            ("OPENAI_API_KEY", "  sk-test  ".to_owned()),
+            ("MODEL_SELECTION_REQUIRES_PASSWORD", "yes".to_owned()),
+            ("TTS_PROVIDER", " EDGE ".to_owned()),
+            ("TTS_DEFAULT_VOICE", " en-AU-NatashaNeural ".to_owned()),
+            ("TTS_BROWSER_FALLBACK", "0".to_owned()),
+            ("LM_ENGINE_NUM_CTX", "65536".to_owned()),
+            ("LM_ENGINE_REPLY_TIMEOUT", "none".to_owned()),
+        ]
+        .into_iter()
+        .collect()
+    }
+
     #[test]
     fn full_load_reads_every_configured_key() -> Result<(), ConfigError> {
         let root = std::env::temp_dir().join(format!("shed-config-load-{}", std::process::id()));
         let root_text = root.to_string_lossy().into_owned();
-        let pairs = [
-            ("STORAGE_ROOT", root_text.as_str()),
-            ("LOG_LEVEL", "warning"),
-            ("AI_MODEL", " model:latest "),
-            ("LM_ENGINE_NORMAL_MODEL", "registry:5000/m:latest"),
-            ("LM_ENGINE_HOST", "http://127.0.0.1:8080/"),
-            ("LMSTUDIO_MODELS_DIR", r" D:\Models "),
-            ("MCTRADER_MCP_URL", "http://127.0.0.1:8100/mcp"),
-            ("MCTRADER_MCP_TRANSPORT", "streamable-http"),
-            ("APP_HOST", " 127.0.0.1 "),
-            ("APP_PORT", "5199"),
-            ("OPENAI_API_KEY", "  sk-test  "),
-            ("MODEL_SELECTION_REQUIRES_PASSWORD", "yes"),
-            ("TTS_PROVIDER", " EDGE "),
-            ("TTS_DEFAULT_VOICE", " en-AU-NatashaNeural "),
-            ("TTS_BROWSER_FALLBACK", "0"),
-            ("LM_ENGINE_NUM_CTX", "65536"),
-            ("LM_ENGINE_REPLY_TIMEOUT", "none"),
-        ];
+        let owned = full_load_pairs(&root_text);
+        let pairs: Vec<(&str, &str)> = owned
+            .iter()
+            .map(|(key, value)| (*key, value.as_str()))
+            .collect();
         let config = AppConfig::from_source(&src(&pairs), Path::new("."))?;
         assert_eq!(config.storage_root, root);
         assert!(root.is_dir(), "storage root is created at load");
@@ -480,6 +599,8 @@ mod tests {
             Some(std::path::PathBuf::from(r"D:\Models"))
         );
         assert!(config.mcp.validate().is_ok());
+        assert!(config.mds_mcp.validate().is_ok());
+        assert_eq!(config.mds_mcp.url, "http://127.0.0.1:8101/mcp");
         assert_eq!(config.host, "127.0.0.1");
         assert_eq!(config.port, 5199);
         assert_eq!(config.openai_api_key, "sk-test");

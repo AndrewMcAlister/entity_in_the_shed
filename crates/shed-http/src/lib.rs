@@ -66,6 +66,9 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/characters", get(api::characters))
         .route("/api/models", get(api::models))
         .route("/api/chat", post(api::chat))
+        // The two password doors: one per MCP service, one token cache each.
+        .route("/api/mcp/auth", post(api::mcp_auth))
+        .route("/api/mds/auth", post(api::mds_auth))
         .route("/api/get-last-model-index", get(api::last_model_index))
         .route("/api/set-last-model-index", post(api::set_last_model_index))
         .route("/api/refresh-models", post(api::refresh_models))

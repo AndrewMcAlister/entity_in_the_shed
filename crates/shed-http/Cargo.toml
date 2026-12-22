@@ -11,7 +11,10 @@ shed-characters = { path = "../shed-characters" }
 # api/chat.rs reads the model's reply document before putting it in the browser payload.
 shed-chat = { path = "../shed-chat" }
 shed-config = { path = "../shed-config" }
+# api/auth.rs resolves the client address the session tokens are cached by.
+shed-conversation = { path = "../shed-conversation" }
 shed-llm = { path = "../shed-llm" } # api/models.rs: /api/refresh-models re-runs discovery; api/chat.rs asks the engine
+shed-mcp = { path = "../shed-mcp" } # api/auth.rs: the login session both password doors open
 shed-models = { path = "../shed-models" }
 # api/chat.rs appends the supported-language guidance block to the character prompt.
 shed-prompts = { path = "../shed-prompts" }
@@ -24,6 +27,8 @@ uuid = { workspace = true }
 
 [dev-dependencies]
 # Byte-parity tests: oneshot the router and read the response body.
+# tests/auth_routes.rs: the fake MCP server the password doors round-trip against.
+axum = { workspace = true }
 http-body-util = { workspace = true }
 tokio = { workspace = true }
 tower = { workspace = true }

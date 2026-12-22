@@ -88,6 +88,19 @@ Not a divergence, and pinned by a test: where the source does `parsed.replace(tz
 | Python's `str.isdigit()` is narrower than the `is_numeric()` this port uses: `½` is numeric and not a digit | both call sites test the characters either side of a `.` for a decimal number, and neither is ever shown a vulgar fraction; the digit tests that matter to the app are ASCII | `lib.rs`, `py_digit` |
 | The two `app.logger.warning` calls in `settle_prose_tool_calls` are `tracing::warn!` with the discarded value rendered through `py_repr`, so the log line reads as Python's `%s` of a `str`/`list` did | a warning is a log line, not a return value: it is the only output of the two discard paths, and the source's own tests assert the settled document rather than the log, so the fixture's `warnings` column is the one column `tests/document.rs` does not read | `document.rs`, `fixture_settle_prose_tool_calls` |
 
+### The market data service password system (MDS)
+
+The Python app has no MDS: `MDS_MCP_*`, `/api/mds/auth`, the second password
+field and the second session token are additions to the clone, built by
+duplicating the McTrader password system (`api_mcp_auth`, `agent.py:8871`)
+under a second set of names. Divergences the duplication carries:
+
+| Difference | Why | Evidence |
+|---|---|---|
+| MCP login answers only the `streamable-http` transport; `stdio` and `sse` blocks are refused with a message naming the transport | the login session is the one piece of the Stage-5 MCP client ported early, and both configured services (`MCTRADER_MCP_TRANSPORT`, `MDS_MCP_TRANSPORT`) are streamable-http; the stdio and sse clients arrive with Stage 5's `run_mctrader_mcp_session` port | `shed-mcp/src/login.rs`, `a_non_streamable_transport_is_refused_before_any_request` |
+| The per-IP token cache is keyed by `CF-Connecting-IP`/`X-Forwarded-For` only; a direct connection has no address, so its token is returned but not cached | `request_client_ip`'s third candidate is the socket peer, and the clone's router is not wrapped in `ConnectInfo`; behind the tunnel deployment the two proxy headers are what carries, and the cache is an optimisation the browser token already covers | `api/auth.rs`, `client_ip` |
+| The frozen client files changed: `templates/index.html` carries two labelled password fields ("McTrader password", "Market Data password") and `static/app-helpers.js` a second token key, where D2 froze both byte-for-byte from the Python app | the feature the user asked for is a second password door in the page; the manifest was regenerated for the three touched files, so the gate still proves every other frozen byte | `tests/assets.manifest.json`, `tests/test_mobile_client.js` |
+
 ### What must **not** change
 
 `CONTRACT.md` in full: the queue-**and**-push delivery door, the single-turn

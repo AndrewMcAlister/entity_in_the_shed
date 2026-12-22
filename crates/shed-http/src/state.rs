@@ -15,12 +15,62 @@
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
+use std::time::Instant;
 
 use shed_characters::catalog::{characters_dir, CharacterCatalog};
 use shed_config::AppConfig;
 use shed_models::{ContextSettings, ModelCatalog};
 
 use crate::page::PagePaths;
+
+/// `MCTRADER_IP_TOKEN_TTL_SECONDS` (`agent.py:962`): a signed-in visitor
+/// keeps their session token for a day.
+pub const IP_TOKEN_TTL_SECONDS: u64 = 86400;
+
+/// One service's per-IP session tokens (`MCTRADER_IP_TOKEN_CACHE`,
+/// `agent.py:960-961`): the token a visitor authenticated with, kept so the
+/// password is not asked for again within the TTL. Keyed by the resolved
+/// client address, never the socket peer — behind a tunnel every visitor's
+/// peer is the tunnel process. McTrader and the market data service each own
+/// one of these; the two passwords are never interchangeable.
+#[derive(Clone, Default)]
+pub struct IpTokenCache {
+    entries: Arc<Mutex<HashMap<String, (String, Instant)>>>,
+}
+
+impl IpTokenCache {
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// `get_cached_ip_token` (`agent.py:2024-2047`): the live token, or none.
+    /// An expired entry is removed on the way past, as the source does.
+    pub fn get(&self, client_ip: &str) -> Option<String> {
+        let mut entries = self.lock();
+        let entry = entries.get(client_ip)?;
+        if entry.1.elapsed().as_secs() < IP_TOKEN_TTL_SECONDS {
+            return Some(entry.0.clone());
+        }
+        entries.remove(client_ip);
+        None
+    }
+
+    /// `store_ip_token` (`agent.py:2049-2070`): against the resolved address.
+    pub fn store(&self, client_ip: &str, token: &str) {
+        if token.is_empty() {
+            return;
+        }
+        self.lock()
+            .insert(client_ip.to_owned(), (token.to_owned(), Instant::now()));
+    }
+
+    fn lock(&self) -> MutexGuard<'_, HashMap<String, (String, Instant)>> {
+        self.entries
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+}
 
 /// Everything a handler reads. Built once, by the binary, after the model
 /// discovery and before the first request.
@@ -42,6 +92,9 @@ pub struct AppCore {
     /// arrive with the full entity stage; this is the route-level owner for the
     /// switch the browser writes.
     entity_preferences: Mutex<HashMap<String, bool>>,
+    /// The two password doors' session tokens, one cache per MCP service.
+    mcp_tokens: IpTokenCache,
+    mds_tokens: IpTokenCache,
     /// The page and asset files the browser asks for by name.
     pub paths: PagePaths,
     /// `index.html` with its three values substituted, rendered on the first
@@ -73,9 +126,24 @@ impl AppCore {
             context,
             characters,
             entity_preferences: Mutex::new(HashMap::new()),
+            mcp_tokens: IpTokenCache::new(),
+            mds_tokens: IpTokenCache::new(),
             paths,
             rendered_page: OnceLock::new(),
         }
+    }
+
+    /// The McTrader session cache (`MCTRADER_IP_TOKEN_CACHE`).
+    #[must_use]
+    pub fn mcp_tokens(&self) -> &IpTokenCache {
+        &self.mcp_tokens
+    }
+
+    /// The market data service's session cache — a second service, a second
+    /// password, a second token; the two caches never share an entry.
+    #[must_use]
+    pub fn mds_tokens(&self) -> &IpTokenCache {
+        &self.mds_tokens
     }
 
     /// Read the catalog: the closure runs under the lock, so the borrow it
@@ -150,5 +218,35 @@ impl AppCore {
             countries.len(),
             voices.len(),
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::IpTokenCache;
+
+    #[test]
+    fn a_stored_token_is_read_back_for_the_same_address() {
+        let cache = IpTokenCache::new();
+        assert_eq!(cache.get("198.51.100.7"), None);
+        cache.store("198.51.100.7", "jwt-one");
+        assert_eq!(cache.get("198.51.100.7").as_deref(), Some("jwt-one"));
+        // The other address has no entry of its own.
+        assert_eq!(cache.get("198.51.100.8"), None);
+    }
+
+    #[test]
+    fn an_empty_token_is_never_stored() {
+        let cache = IpTokenCache::new();
+        cache.store("198.51.100.7", "");
+        assert_eq!(cache.get("198.51.100.7"), None);
+    }
+
+    #[test]
+    fn the_two_services_do_not_share_entries() {
+        let mcp = IpTokenCache::new();
+        let mds = IpTokenCache::new();
+        mcp.store("198.51.100.7", "mctrader-jwt");
+        assert_eq!(mds.get("198.51.100.7"), None);
     }
 }

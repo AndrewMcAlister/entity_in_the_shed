@@ -1,0 +1,22 @@
+[package]
+name = "shed-mcp"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+# The login session is one streamable-http client: three JSON-RPC posts and
+# the SSE-or-JSON response reading they need. The Stage-5 client (stdio, sse,
+# tool lists, caching) widens this crate; the transport stays behind `login`.
+futures-util = { workspace = true } # login.rs: the SSE response stream
+reqwest = { workspace = true }
+serde_json = { workspace = true }
+shed-config = { path = "../shed-config" }
+# `tokio::time::timeout` caps the whole session at the block's timeout.
+tokio = { workspace = true }
+
+[dev-dependencies]
+# The fake MCP server the login tests round-trip against.
+axum = { workspace = true }
+
+[lints]
+workspace = true

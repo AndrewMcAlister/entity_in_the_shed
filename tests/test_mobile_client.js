@@ -45,6 +45,39 @@ test('clearing the MCP access token removes the persisted token', () => {
   assert.equal(mobileChatHelpers.readMcpAccessToken(storage), '');
 });
 
+test('the market data token persists under its own key', () => {
+  const storage = createStorage();
+
+  assert.equal(mobileChatHelpers.readMdsAccessToken(storage), '');
+
+  const token = mobileChatHelpers.storeMdsAccessToken(storage, '  mds-jwt  ');
+
+  assert.equal(token, 'mds-jwt');
+  assert.equal(
+    storage.getItem(mobileChatHelpers.MDS_ACCESS_TOKEN_STORAGE_KEY),
+    'mds-jwt'
+  );
+  assert.equal(mobileChatHelpers.readMdsAccessToken(storage), 'mds-jwt');
+  // The two services keep separate tokens: storing one never touches the other.
+  mobileChatHelpers.storeMcpAccessToken(storage, 'mctrader-jwt');
+  assert.equal(
+    storage.getItem(mobileChatHelpers.MCP_ACCESS_TOKEN_STORAGE_KEY),
+    'mctrader-jwt'
+  );
+  assert.equal(mobileChatHelpers.readMdsAccessToken(storage), 'mds-jwt');
+});
+
+test('clearing the market data token removes the persisted token', () => {
+  const storage = createStorage();
+
+  mobileChatHelpers.storeMdsAccessToken(storage, 'mds-jwt');
+  const clearedToken = mobileChatHelpers.clearMdsAccessToken(storage);
+
+  assert.equal(clearedToken, '');
+  assert.equal(storage.getItem(mobileChatHelpers.MDS_ACCESS_TOKEN_STORAGE_KEY), null);
+  assert.equal(mobileChatHelpers.readMdsAccessToken(storage), '');
+});
+
 test('chat payload keeps the screener request token and selected voice details', () => {
   const payload = mobileChatHelpers.buildChatRequestPayload({
     message: 'Run the McTrader stock screener for broker 2 and show me the top 15 candidates',

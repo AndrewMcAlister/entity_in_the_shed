@@ -1436,7 +1436,9 @@ dependencies = [
  "shed-characters",
  "shed-chat",
  "shed-config",
+ "shed-conversation",
  "shed-llm",
+ "shed-mcp",
  "shed-models",
  "shed-prompts",
  "shed-store",
@@ -1479,6 +1481,18 @@ dependencies = [
  "shed-config",
  "tracing",
  "tracing-subscriber",
+]
+
+[[package]]
+name = "shed-mcp"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "futures-util",
+ "reqwest",
+ "serde_json",
+ "shed-config",
+ "tokio",
 ]
 
 [[package]]

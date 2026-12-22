@@ -110,10 +110,17 @@
           </div>
         </div>
         <div class="field-group settings-field password-group">
-          <label for="passwordInput">Password (opt)</label>
+          <label for="passwordInput">McTrader password</label>
           <div class="input-row">
-            <input id="passwordInput" type="password" autocomplete="off" aria-label="Password optional">
+            <input id="passwordInput" type="password" autocomplete="off" aria-label="McTrader password">
             <button id="sendPasswordButton" class="secondary-button" type="button">Send Password</button>
+          </div>
+        </div>
+        <div class="field-group settings-field password-group">
+          <label for="mdsPasswordInput">Market Data password</label>
+          <div class="input-row">
+            <input id="mdsPasswordInput" type="password" autocomplete="off" aria-label="Market Data password">
+            <button id="sendMdsPasswordButton" class="secondary-button" type="button">Send Password</button>
           </div>
         </div>
       </div>
@@ -129,6 +136,9 @@
   <script>
     const mobileChatHelpers = window.MobileChatHelpers;
     let mcpAccessToken = mobileChatHelpers.readMcpAccessToken(window.sessionStorage);
+    // The market data service keeps its own token: its password is not the
+    // McTrader password, and unlocking one door says nothing about the other.
+    let mdsAccessToken = mobileChatHelpers.readMdsAccessToken(window.sessionStorage);
     const modelSelectionRequiresPassword = {{ model_selection_requires_password|tojson }};
 
     function createRequestId() {
@@ -214,6 +224,13 @@
         document.getElementById('passwordInput').value = '';
       }
       updateModelAccessUi();
+    }
+
+    function clearMdsAccessToken() {
+      mdsAccessToken = mobileChatHelpers.clearMdsAccessToken(window.sessionStorage);
+      if (document.getElementById('mdsPasswordInput')) {
+        document.getElementById('mdsPasswordInput').value = '';
+      }
     }
 
     function hasMcpAccess() {
@@ -330,6 +347,37 @@
       }
     }
 
+    async function unlockMdsAccess() {
+      const pwdInput = document.getElementById('mdsPasswordInput');
+      const password = (pwdInput.value || '').trim();
+      if (!password) {
+        setStatus('Enter the Market Data password to unlock market data access.');
+        return;
+      }
+
+      setStatus('Unlocking market data access...');
+      try {
+        const response = await fetch('/api/mds/auth', {
+          method: 'POST',
+          headers: buildJsonHeaders(),
+          body: JSON.stringify({ password })
+        });
+
+        const payload = await parseJsonResponseStrict(response, 'MDS auth');
+
+        if (!response.ok || !payload.ok) {
+          throw new Error(payload.error || 'Failed to unlock');
+        }
+
+        mdsAccessToken = mobileChatHelpers.storeMdsAccessToken(window.sessionStorage, payload.token || 'authenticated');
+        pwdInput.value = '';
+        setStatus('Market data access unlocked.');
+      } catch (error) {
+        setStatus(`Market data unlock failed: ${error.message}`);
+        clearMdsAccessToken();
+      }
+    }
+
     const micButton = document.getElementById('micButton');
     const sendButton = document.getElementById('sendButton');
     const interruptButton = document.getElementById('interruptButton');
@@ -350,6 +398,8 @@
     const modelLabel = document.getElementById('modelLabel');
     const passwordInput = document.getElementById('passwordInput');
     const sendPasswordButton = document.getElementById('sendPasswordButton');
+    const mdsPasswordInput = document.getElementById('mdsPasswordInput');
+    const sendMdsPasswordButton = document.getElementById('sendMdsPasswordButton');
     const restartBotButton = document.getElementById('restartBotButton');
     const languageSelect = document.getElementById('languageSelect');
     const countrySelect = document.getElementById('countrySelect');
@@ -4280,6 +4330,27 @@
     sendPasswordButton.addEventListener('click', (event) => {
       event.preventDefault();
       void unlockMcpAccess();
+    });
+
+    mdsPasswordInput.addEventListener('input', () => {
+      if (!mdsAccessToken) {
+        return;
+      }
+      clearMdsAccessToken();
+      setStatus('Market data token cleared. Enter the Market Data password again to unlock market data access.');
+    });
+
+    mdsPasswordInput.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter') {
+        return;
+      }
+      event.preventDefault();
+      void unlockMdsAccess();
+    });
+
+    sendMdsPasswordButton.addEventListener('click', (event) => {
+      event.preventDefault();
+      void unlockMdsAccess();
     });
 
     if (restartBotButton) {

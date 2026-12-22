@@ -19,12 +19,14 @@
 //! `X-Request-ID` every `/api/` response gets, which [`crate::request_id`]
 //! puts there and every handler below can read.
 
+mod auth;
 mod chat;
 mod entity;
 mod models;
 mod picker;
 mod speak;
 
+pub use auth::{mcp_auth, mds_auth};
 pub use chat::chat;
 pub use entity::{entity_outbox, entity_outbox_ack, entity_proactive, entity_state};
 pub use models::{last_model_index, models, refresh_models, set_last_model_index};

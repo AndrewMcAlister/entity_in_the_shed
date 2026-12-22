@@ -10,6 +10,9 @@
   }
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   const MCP_ACCESS_TOKEN_STORAGE_KEY = 'entity-mcp-access-token';
+  // The market data service is a second MCP service with its own password and
+  // its own session token: one key per service, never one shared.
+  const MDS_ACCESS_TOKEN_STORAGE_KEY = 'entity-mds-access-token';
   const ENTITY_CLIENT_ID_STORAGE_KEY = 'entity-client-id';
   const ENTITY_COUNTRY_STORAGE_KEY = 'entity-selected-country';
   // Mirrors languageStorageKey in templates/index.html. Kept in step by hand for
@@ -214,6 +217,26 @@
 
   function clearMcpAccessToken(storage) {
     storageRemove(storage, MCP_ACCESS_TOKEN_STORAGE_KEY);
+    return '';
+  }
+
+  function readMdsAccessToken(storage) {
+    return normalizeString(storageGet(storage, MDS_ACCESS_TOKEN_STORAGE_KEY));
+  }
+
+  function storeMdsAccessToken(storage, token) {
+    const normalizedToken = normalizeString(token);
+    if (normalizedToken) {
+      storageSet(storage, MDS_ACCESS_TOKEN_STORAGE_KEY, normalizedToken);
+      return normalizedToken;
+    }
+
+    storageRemove(storage, MDS_ACCESS_TOKEN_STORAGE_KEY);
+    return '';
+  }
+
+  function clearMdsAccessToken(storage) {
+    storageRemove(storage, MDS_ACCESS_TOKEN_STORAGE_KEY);
     return '';
   }
 
@@ -2675,6 +2698,7 @@
 
   return {
     MCP_ACCESS_TOKEN_STORAGE_KEY,
+    MDS_ACCESS_TOKEN_STORAGE_KEY,
     ENTITY_CLIENT_ID_STORAGE_KEY,
     ENTITY_COUNTRY_STORAGE_KEY,
     ENTITY_LANGUAGE_STORAGE_KEY,
@@ -2684,6 +2708,9 @@
     readMcpAccessToken,
     storeMcpAccessToken,
     clearMcpAccessToken,
+    readMdsAccessToken,
+    storeMdsAccessToken,
+    clearMdsAccessToken,
     normalizeClientId,
     storeClientId,
     getOrCreateClientId,

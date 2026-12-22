@@ -12,7 +12,7 @@ members = ["crates/*", "bins/*"]
 # theirs as they write the code that uses them (principle 16). Each entry
 # names its consumer.
 [workspace.dependencies]
-axum = "0.8"            # shed-http: router + /health; shed-server: serve
+axum = "0.8"            # shed-http: router + /health; shed-server: serve; shed-mcp tests: the fake MCP server
 # shed-conversation: the stored stamps are ISO-8601 with an optional offset, and Python's
 # `fromisoformat` accepts a grammar rather than one format string. chrono's parse ladder,
 # `FixedOffset` and `NaiveDateTime` are what slice 4b's `timestamp.rs` builds on. This is the
@@ -26,7 +26,7 @@ chrono = { version = "0.4", default-features = false, features = ["std"] }
 # inside a substitution callback, and lazy `*?` matches — all of them RE2-excluded, and all of
 # them transcribed from Python's `re` rather than re-derived (see crates/shed-chat/Cargo.toml).
 fancy-regex = "0.20"
-futures-util = "0.3"    # shed-tts: WebSocket sink and stream adapters
+futures-util = "0.3"    # shed-tts: WebSocket sink and stream adapters; shed-mcp: the SSE response stream
 http-body-util = "0.1"  # shed-http tests: collect the response body
 rand = "0.9"            # shed-llm: `random.randint(0, LM_ENGINE_RETRY_JITTER_MS)`, the wait's jitter
 # `default-features = false` because the defaults pull in `charset` (a charset sniffer no shed
