@@ -2604,18 +2604,22 @@
           // itself, so its segments keep them: tone tags stripped, emphasis
           // unwrapped, brackets whole. A bracketed sentence plays at the
           // server's own rate, so it takes no marked profile of its own.
-          const serverSentence = mobileChatHelpers.serverSpeechText(sentence, toneSpeechSettings);
+          // Non-verbal sounds are respelled here too, because the server has
+          // no opinion on them: left as written, edge-tts reads an all-
+          // consonant hum one letter at a time -- "m" "m" "m" -- instead of
+          // the one sound it means. The respelled text is what the variant is
+          // read from as well, so a sound that stands alone still takes the
+          // long, drawn-out delivery.
+          const serverSentence = mobileChatHelpers.respellVocalizations(
+            mobileChatHelpers.serverSpeechText(sentence, toneSpeechSettings),
+          );
           if (!serverSentence.trim()) {
             return;
           }
           spoken.push(serverSentence);
           const variant = /[[(]/.test(sentence)
             ? 'base'
-            : mobileChatHelpers.sentenceVariant(
-                sentence,
-                mobileChatHelpers.respellVocalizations(serverSentence),
-                toneSpeechSettings,
-              );
+            : mobileChatHelpers.sentenceVariant(sentence, serverSentence, toneSpeechSettings);
           const tone = mobileChatHelpers.sentenceTone(sentence, toneSpeechSettings);
           mobileChatHelpers.splitSpeechIntoChunks(serverSentence, maxChunkChars).forEach((chunk) => {
             segments.push({ text: chunk, variant, tone, pitchStart: null });
