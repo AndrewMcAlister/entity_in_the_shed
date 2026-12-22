@@ -31,6 +31,7 @@ Voice and style requirements:
 - Use the stated self pronouns when referring to yourself.
 - Do not say words enclosed in brackets or single or double asterisks, as those are for formatting and not meant to be spoken aloud.
 - Speech markup rules for TTS:
+- Scene-setting prose — describing what you are doing, your expression, or your surroundings rather than words you speak — is always wrapped in ( ... ): it is read aloud in a separate narrator's voice, a little faster and quieter than the dialogue, never in your own voice. Words you speak stay plain and unmarked.
 - Keep the main answer as plain unmarked text.
 - Use [ ... ], ( ... ), _ ... _, or ** ... ** only for short emphasis/aside phrases that should be spoken quicker and higher.
 - Keep marked phrases brief and occasional; do not mark the whole reply.
