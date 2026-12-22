@@ -852,10 +852,18 @@
       return mobileChatHelpers.characterPitchMultiplier(character && character.pitch);
     }
 
-    // How much slower a hum-only clip plays. The rate is the inverse of the
+    // How much slower a vocalisation clip plays. The rate is the inverse of the
     // length: 0.5 doubled the sound, and 0.5/1.8 makes it 80% longer again. The
     // one place to tune how long the sound is.
     const VOCALIZATION_RATE_FACTOR = 0.5 / 1.8;
+    // A hum is drawn out further than an open sound: the engine's own hum is a
+    // short syllable, and at 0.5/1.8 it stays one -- the seconds around it are
+    // the trim's padding, not the sound. 0.125 is eight times slower, which
+    // lands a hum on the two seconds the ear asked for. The floor sits below
+    // the slowest style's rate times the factor, so the factor is what decides
+    // the length rather than the clamp.
+    const VOCALIZATION_HUM_RATE_FACTOR = 0.125;
+    const VOCALIZATION_HUM_RATE_FLOOR = 0.1;
 
     function resolveSpeechProfile(mode, variant = 'base') {
       const normalizedMode = normalizeDeliveryStyle(mode);
@@ -870,10 +878,19 @@
         // A sentence that is nothing but a sound -- a hum, an "ahhh". There is
         // no SSML, so the only way to draw the sound out is to play its clip
         // slower; the player preserves pitch, so it stays the same sound, only
-        // longer. The floor sits below the slowest style's rate, so the factor
-        // is what decides the length rather than the clamp.
+        // longer. A hum takes the longer stretch of the two; the open sound
+        // keeps the one it was tuned with. A cached older app-helpers.js has no
+        // opinion on which is which, so every sound keeps the stretch it was
+        // tuned with rather than guessing.
+        const hum = typeof mobileChatHelpers.isHumVariant === 'function'
+          ? mobileChatHelpers.isHumVariant(variant)
+          : false;
         return {
-          rate: clampSpeechValue(baseRate * VOCALIZATION_RATE_FACTOR, 0.2, 1.0),
+          rate: clampSpeechValue(
+            baseRate * (hum ? VOCALIZATION_HUM_RATE_FACTOR : VOCALIZATION_RATE_FACTOR),
+            hum ? VOCALIZATION_HUM_RATE_FLOOR : 0.2,
+            1.0,
+          ),
           pitch: basePitch,
           depth: baseDepth,
         };
@@ -2246,6 +2263,38 @@
           }
         }
         const span = mobileChatHelpers.voicedSpan(buffer.getChannelData(0), buffer.sampleRate);
+        // The engine pads a short sound with silence at both ends, and the slow
+        // playback that draws the sound out would stretch that padding into
+        // seconds of nothing around it. The clip is cut to the sound and a
+        // little lead and tail, so what the player stretches is the sound.
+        // A cached older app-helpers.js has no trim window, and the whole clip
+        // is the window it would have given.
+        const trimWindow = typeof mobileChatHelpers.vocalizationTrimWindow === 'function'
+          ? mobileChatHelpers.vocalizationTrimWindow(
+            buffer.duration,
+            span,
+            mobileChatHelpers.VOCALIZATION_TRIM_LEAD_SECONDS,
+            mobileChatHelpers.VOCALIZATION_TRIM_TAIL_SECONDS,
+          )
+          : { start: 0, end: buffer.duration };
+        const firstFrame = Math.max(0, Math.floor(trimWindow.start * buffer.sampleRate));
+        const lastFrame = Math.min(
+          buffer.length,
+          Math.max(firstFrame + 1, Math.ceil(trimWindow.end * buffer.sampleRate)),
+        );
+        const maker = new OfflineContextType(1, 1, buffer.sampleRate);
+        const trimmed = maker.createBuffer(
+          buffer.numberOfChannels,
+          lastFrame - firstFrame,
+          buffer.sampleRate,
+        );
+        for (let index = 0; index < buffer.numberOfChannels; index += 1) {
+          trimmed.copyToChannel(buffer.getChannelData(index).subarray(firstFrame, lastFrame), index);
+        }
+        const trimmedSpan = {
+          start: Math.max(0, span.start - trimWindow.start),
+          end: Math.max(0, span.end - trimWindow.start),
+        };
         // The segment carries the height its sound opens at, because a series
         // of sounds climbs and only the segment builder saw the series. A
         // segment without one -- an older page, a direct caller -- takes the
@@ -2255,15 +2304,15 @@
           shape.startPitch = pitchStart;
         }
         const plan = mobileChatHelpers.vocalizationPitchPlan(
-          buffer.duration,
-          span,
+          trimmed.duration,
+          trimmedSpan,
           shape.startPitch,
           shape.endPitch,
         );
         const frames = Math.max(1, Math.ceil(plan.sourceEnd * buffer.sampleRate));
         const offline = new OfflineContextType(buffer.numberOfChannels, frames, buffer.sampleRate);
         const source = offline.createBufferSource();
-        source.buffer = buffer;
+        source.buffer = trimmed;
         source.playbackRate.setValueAtTime(plan.pitchStart, 0);
         if (plan.rampEnd > plan.holdUntil) {
           source.playbackRate.setValueAtTime(plan.pitchStart, plan.holdUntil);
@@ -4004,6 +4053,29 @@
       startRecording();
     }
 
+    // Hands-free restored as checked comes up listening with the page. The
+    // setting's whole promise is that the microphone is on, and a checked box
+    // over a silent microphone -- the state a reload left it in -- is the fault
+    // this replaces. Permission is asked for first, as the toggle's own handler
+    // does, and a denial puts the box back down rather than leaving it checked
+    // over a microphone that cannot open.
+    function startHandsFreeOnLoad() {
+      if (!recognition || !isHandsFreeEnabled()) {
+        return;
+      }
+      void (async () => {
+        const hasPermission = await requestMicrophonePermission();
+        if (!hasPermission) {
+          if (handsFreeToggle) handsFreeToggle.checked = false;
+          try { window.localStorage.setItem(handsFreeKey, 'false'); } catch (e) {}
+          return;
+        }
+        if (isHandsFreeEnabled() && !recording) {
+          startRecording();
+        }
+      })();
+    }
+
     function disableHandsFreeForMicrophoneFailure(message) {
       fatalMicrophoneError = true;
       if (handsFreeToggle && handsFreeToggle.checked) {
@@ -4254,6 +4326,8 @@
       micButton.disabled = true;
       setStatus('Speech recognition is not available in this browser. Text chat is still available.');
     }
+
+    startHandsFreeOnLoad();
 
     if ('speechSynthesis' in window) {
       populateBrowserVoices();

@@ -1461,12 +1461,15 @@
     VARIANT_VOCALIZATION_AHH_URGENT,
   ]);
 
-  // How a non-verbal hum is spelled for the voices: the /m/ of "mother", no h.
-  // edge-tts has no SSML and reads an all-consonant run it does not know one
-  // letter at a time, so the spelling is the only lever there is. This is the
-  // one place to tune the sound: if the ear says "mmm" is still spelled out,
-  // "hmm" is the fallback -- it hums, but opens with an h.
-  const VOCALIZATION_HUM = 'mmm';
+  // How a non-verbal hum is spelled for the voices. edge-tts has no SSML and
+  // reads an all-consonant run it does not know one letter at a time, so the
+  // spelling is the only lever there is -- and "mmm" is exactly the run it
+  // spells out on the voices that do not know it: "m" "m" "m", three sounds
+  // where one was meant. "hmm" is the one spelling every voice tested hums as
+  // a single sound, h and all; the h is a breath at the opening, and it is the
+  // price of one sound instead of three. This is the one place to tune the
+  // sound.
+  const VOCALIZATION_HUM = 'hmm';
   // The open sound: one breath, carried on an a. Every "ahhh" spelling the
   // entity writes reduces to this one, and the h's are the whole of it -- how
   // many there were is what makes it softer or more urgent.
@@ -1501,10 +1504,6 @@
   const VOCALIZATION_AHH_URGENT_PITCH_END = 0.9;
   // Three h's is the softer sound ("ahhh"); a fourth makes it the urgent one.
   const VOCALIZATION_AHH_URGENT_H = 4;
-  // Spellings a voice already hums as written. "hmm" opens with an h rather
-  // than the /m/ the entity's hums are, so it is not rewritten to the hum --
-  // it is left as the entity wrote it, and it is not slowed either.
-  const VOCALIZATION_KNOWN_FORMS = new Set(['hmm']);
   // Written forms that mean the agreement, keyed without the hyphen.
   const VOCALIZATION_AGREEMENT_FORMS = new Set(['mmhmm', 'mhm']);
   // Mirrors PROTECTED_TEXT_PATTERN in agent.py: the server protects URLs and
@@ -1802,19 +1801,18 @@
 
   function respellVocalizationToken(token) {
     // One token of hum letters as the voices should say it. Every hum spelling
-    // the entity writes -- "mmm", "mmmh", "mmmnh", "mmmm" -- reduces to the one
-    // canonical spelling, so the variants are not three sounds but one. An n
-    // in the middle of one is dropped with the rest of the run: it forms no
-    // part of the hum, and the engine hears it as a sound of its own. The
-    // exceptions are the forms a voice already says correctly: "hmm" keeps its
-    // h, and the agreement keeps its two-beat shape.
+    // the entity writes -- "mmm", "mmmh", "mmmnh", "mmmm", "hmm" -- reduces to
+    // the one canonical spelling, so the variants are not three sounds but
+    // one. An n in the middle of one is dropped with the rest of the run: it
+    // forms no part of the hum, and the engine hears it as a sound of its own.
+    // The exception is the agreement, which keeps its two-beat shape.
     const lower = token.toLowerCase();
     const letters = lower.replace(/-/g, '');
     if (letters.length < 3) {
       // "mm" as a unit, "hm": too short to be a hum, and a unit is not one.
       return token;
     }
-    if (lower === VOCALIZATION_AGREEMENT || VOCALIZATION_KNOWN_FORMS.has(lower)) {
+    if (lower === VOCALIZATION_AGREEMENT) {
       return token;
     }
     if (VOCALIZATION_AGREEMENT_FORMS.has(letters)) {
@@ -1906,15 +1904,21 @@
   }
 
   function humHasBreath(text) {
-    // Whether a hum was written with an h in it -- "mmmh", "mmmnh". Those read
-    // as a touch urgent where a plain "mmm" is only a sound, so the two take
+    // Whether a hum was written with a breath in it -- "mmmh", "mmmnh". Those
+    // read as a touch urgent where a plain hum is only a sound, so the two take
     // different shapes. The h has to be found before respellVocalizations runs,
-    // because that pass reduces every spelling to the one canonical hum.
+    // because that pass reduces every spelling to the one canonical hum -- and
+    // the canonical spelling's own h is the spelling, not a breath: only an h
+    // beyond it makes the hum urgent.
     const source = String(text || '');
     VOCALIZATION_TOKEN_PATTERN.lastIndex = 0;
     for (const match of source.matchAll(VOCALIZATION_TOKEN_PATTERN)) {
       const token = match[1];
-      if (respellVocalizationToken(token) === VOCALIZATION_HUM && /h/i.test(token)) {
+      if (
+        respellVocalizationToken(token) === VOCALIZATION_HUM
+        && token.toLowerCase() !== VOCALIZATION_HUM
+        && /h/i.test(token)
+      ) {
         return true;
       }
     }
@@ -1923,6 +1927,13 @@
 
   function isVocalizationVariant(variant) {
     return VOCALIZATION_VARIANTS.has(variant);
+  }
+
+  function isHumVariant(variant) {
+    // Whether the sound is a hum rather than an open "ahhh". The two are drawn
+    // out by different amounts: a hum is the sound the ear asked to be longer,
+    // and the open sound keeps the stretch it was tuned with.
+    return variant === VARIANT_VOCALIZATION || variant === VARIANT_VOCALIZATION_URGENT;
   }
 
   function vocalizationPitchShape(variant, breaths = 0) {
@@ -1956,8 +1967,9 @@
 
   function voicedSpan(samples, sampleRate) {
     // Where the sound of a clip begins and ends, in seconds. The engine pads a
-    // hum with silence at both ends (the server trims it to a lead and a tail);
-    // the fall belongs to the voiced stretch, not to that padding.
+    // hum with silence at both ends (vocalizationTrimWindow cuts it back to a
+    // lead and a tail); the fall belongs to the voiced stretch, not to that
+    // padding.
     const rate = Number(sampleRate) || 24000;
     const total = samples ? samples.length : 0;
     if (!total) {
@@ -2003,6 +2015,33 @@
       start: (first * block) / rate,
       end: Math.min(total, (last + 1) * block) / rate,
     };
+  }
+
+  // The stretch of a vocalisation clip worth playing: the engine pads a short
+  // sound with silence at both ends, and the slow playback that draws the sound
+  // out would stretch that padding into seconds of nothing around it. A little
+  // lead lets the opening pitch be heard before the sound, and a little tail
+  // lets the fall land; both are small, because the sound is the point.
+  const VOCALIZATION_TRIM_LEAD_SECONDS = 0.05;
+  const VOCALIZATION_TRIM_TAIL_SECONDS = 0.1;
+
+  function vocalizationTrimWindow(duration, span, leadSeconds, tailSeconds) {
+    // The window of a clip to keep: the voiced span widened by the lead and
+    // the tail, clamped to the clip. A clip with no sound in it keeps all of
+    // itself -- there is no span to centre on, and dropping the whole clip
+    // would drop the sound whatever the span said about it.
+    const total = Math.max(0, Number(duration) || 0);
+    const spanStart = Number(span && span.start) || 0;
+    const spanEnd = Number(span && span.end) || 0;
+    if (!(spanEnd > spanStart)) {
+      return { start: 0, end: total };
+    }
+    const start = Math.max(0, spanStart - (Number(leadSeconds) || 0));
+    const end = Math.min(total, spanEnd + (Number(tailSeconds) || 0));
+    if (!(end > start)) {
+      return { start: 0, end: total };
+    }
+    return { start: Math.min(start, total), end };
   }
 
   function vocalizationPitchPlan(
@@ -2223,16 +2262,20 @@
 
   function soundVariantForToken(token, isAhh) {
     // Which shape one written sound takes. The spelling is all the text
-    // offers: an h in a hum, or a fourth h on an open sound, is the entity
+    // offers: a breath in a hum, or a fourth h on an open sound, is the entity
     // pressing harder. It is read before respellVocalizations, which flattens
-    // every spelling to the one canonical sound.
+    // every spelling to the one canonical sound -- and the canonical hum's own
+    // h is the spelling, not a breath, so only an h beyond it is urgent.
     const source = String(token || '');
     if (isAhh) {
       return ahhBreaths(source) >= VOCALIZATION_AHH_URGENT_H
         ? VARIANT_VOCALIZATION_AHH_URGENT
         : VARIANT_VOCALIZATION_AHH;
     }
-    return /h/i.test(source) && respellVocalizationToken(source) === VOCALIZATION_HUM
+    if (respellVocalizationToken(source) !== VOCALIZATION_HUM) {
+      return VARIANT_VOCALIZATION;
+    }
+    return source.toLowerCase() !== VOCALIZATION_HUM && /h/i.test(source)
       ? VARIANT_VOCALIZATION_URGENT
       : VARIANT_VOCALIZATION;
   }
@@ -2267,9 +2310,8 @@
       }
       const token = match[1] || match[2];
       const isAhh = Boolean(match[1]);
-      // Only a sound the voices actually say as a sound: "mm" is a unit,
-      // "hmm" is left to the voice as written, and the agreement keeps its
-      // two beats, so none of them is slowed or cut.
+      // Only a sound the voices actually say as a sound: "mm" is a unit, and
+      // the agreement keeps its two beats, so neither is slowed or cut.
       if (!isAhh && respellVocalizationToken(token) !== VOCALIZATION_HUM) {
         continue;
       }
@@ -2771,8 +2813,12 @@
     ahhBreaths,
     ahhUrgentStartPitch,
     isVocalizationVariant,
+    isHumVariant,
     vocalizationPitchShape,
     voicedSpan,
+    vocalizationTrimWindow,
+    VOCALIZATION_TRIM_LEAD_SECONDS,
+    VOCALIZATION_TRIM_TAIL_SECONDS,
     vocalizationPitchPlan,
     encodeWav,
     VARIANT_VOCALIZATION,

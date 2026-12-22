@@ -114,6 +114,17 @@ is not all here yet:
 | Tool choice is the engine's native tool calling; the source's free-text inference (`infer_mctrader_tool_call`, the screener routing) is not ported | the inference layer decides for engines that do not call tools natively; this estate's engine does | `api/tools.rs` |
 | The market data door authenticates against the service's REST `/auth/login`, not an MCP `login` tool — MDS's MCP surface has none | the service's own shape | `api/auth.rs`, `rest_login` |
 
+### The two reported faults: hands-free on load, and the hum (2026-12-23)
+
+The frozen client files changed, for the two faults the user reported; the
+manifest was regenerated for the three touched files, so the gate still proves
+every other frozen byte.
+
+| Difference | Why | Evidence |
+|---|---|---|
+| Hands-free restored as checked starts listening with the page; the source leaves the box checked over a silent microphone until a tap or a toggle | the setting's promise is that the mic is on, and a reload is where the source broke it: `startRecording` had no load-time caller. A denial puts the box back down, as the toggle's own handler does | `templates/index.html`, `startHandsFreeOnLoad` |
+| The hum is spelled `hmm` for the voice, drawn out eight times slower than an open sound, and its clip is trimmed to the sound before the fall is placed | edge-tts reads `mmm` one letter at a time -- "m" "m" "m" -- on the voices that do not know the run; `hmm` is the one spelling every voice tested (14 sampled, plus all 12 multilingual) hums as a single sound. The engine pads a short clip with silence, which the slow playback stretched into seconds of nothing around the sound, so the clip is cut to the voiced span plus a lead and a tail | `static/app-helpers.js` (`VOCALIZATION_HUM`, `vocalizationTrimWindow`, `isHumVariant`), `templates/index.html` (`VOCALIZATION_HUM_RATE_FACTOR`, `bendVocalizationPitch`), `tests/test_mobile_speech_markers.js` |
+
 ### What must **not** change
 
 `CONTRACT.md` in full: the queue-**and**-push delivery door, the single-turn

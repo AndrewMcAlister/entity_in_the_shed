@@ -144,14 +144,18 @@ test('the hum spellings the entity reaches for are one sound', () => {
   for (const spelling of ['mmm', 'Mmm', 'mmmh', 'Mmmh', 'mmmnh', 'Mmmnh', 'mmmhh']) {
     assert.equal(respell(spelling), HUM, spelling);
   }
-  assert.equal(sentence('Mmmh. my breath slows.').text, 'mmm. my breath slows.');
+  assert.equal(sentence('Mmmh. my breath slows.').text, `${HUM}. my breath slows.`);
 });
 
-test('a spelling a voice already hums is left alone', () => {
-  // "hmm" hums, but opens with the h rather than the /m/ the entity's hums
-  // are; it is the entity's own spelling and is not rewritten.
-  assert.equal(respell('hmm'), 'hmm');
-  assert.equal(respell('Hmm'), 'Hmm');
+test('the canonical hum is the one spelling every voice hums', () => {
+  // "mmm" is the run edge-tts spells out one letter at a time on the voices
+  // that do not know it -- "m" "m" "m" where one sound was meant. The hum is
+  // spelled the way the voices hum it, and every spelling of it reduces to
+  // that one, capitalisation and all.
+  assert.equal(HUM, 'hmm');
+  assert.equal(respell('hmm'), HUM);
+  assert.equal(respell('Hmm'), HUM);
+  assert.equal(respell('HMM'), HUM);
   assert.equal(respell(AGREEMENT), AGREEMENT);
   assert.equal(respell('Mm-hmm'), 'Mm-hmm');
 });
@@ -218,13 +222,8 @@ test('a sentence that is nothing but a hum gets the vocalisation delivery', () =
 
 test('a hum that carries words is not slowed with them', () => {
   assert.equal(mobileChatHelpers.sentenceVariant('Mmmm, that is good.'), 'base');
-  // "hmm" is the one hum spelling the pass leaves alone, so whether a bare
-  // sentence of it is slowed follows the tuned spelling: it is the hum only
-  // once the hum is spelled that way.
-  assert.equal(
-    mobileChatHelpers.sentenceVariant('Hmm.'),
-    HUM.toLowerCase() === 'hmm' ? VOCALIZATION : 'base',
-  );
+  // The canonical spelling on its own is the hum, and takes the hum's delivery.
+  assert.equal(mobileChatHelpers.sentenceVariant('Hmm.'), VOCALIZATION);
   // The agreement is a reply, not a drawn-out sound.
   assert.equal(mobileChatHelpers.sentenceVariant(AGREEMENT), 'base');
   assert.equal(mobileChatHelpers.sentenceVariant('mhm.'), 'base');
@@ -293,6 +292,47 @@ test('every sound variant is slowed and shaped, and no other variant is', () => 
   for (const variant of ['base', 'marked', '', null, undefined]) {
     assert.equal(mobileChatHelpers.isVocalizationVariant(variant), false, String(variant));
   }
+});
+
+test('the hum and the open sound are told apart, and nothing else is either', () => {
+  // The profile reads this to give the hum the longer stretch: a hum missing
+  // from it would stay a short syllable, an open sound in it would be drawn
+  // out further than it was tuned for.
+  assert.equal(mobileChatHelpers.isHumVariant(VOCALIZATION), true);
+  assert.equal(mobileChatHelpers.isHumVariant(URGENT), true);
+  assert.equal(mobileChatHelpers.isHumVariant(AHH), false);
+  assert.equal(mobileChatHelpers.isHumVariant(AHH_URGENT), false);
+  for (const variant of ['base', 'marked', '', null, undefined]) {
+    assert.equal(mobileChatHelpers.isHumVariant(variant), false, String(variant));
+  }
+});
+
+test('the trim window keeps the sound and a little lead and tail, no more', () => {
+  const lead = mobileChatHelpers.VOCALIZATION_TRIM_LEAD_SECONDS;
+  const tail = mobileChatHelpers.VOCALIZATION_TRIM_TAIL_SECONDS;
+  const span = { start: 0.7, end: 0.95 };
+
+  const window = mobileChatHelpers.vocalizationTrimWindow(1.87, span, lead, tail);
+  assert.equal(window.start, 0.7 - lead);
+  assert.equal(window.end, 0.95 + tail);
+
+  // Clamped at both ends of the clip: a sound at the very start keeps no lead
+  // it does not have, and one at the very end keeps no tail it does not have.
+  const early = mobileChatHelpers.vocalizationTrimWindow(1.0, { start: 0.01, end: 0.3 }, lead, tail);
+  assert.equal(early.start, 0);
+  const late = mobileChatHelpers.vocalizationTrimWindow(1.0, { start: 0.6, end: 0.99 }, lead, tail);
+  assert.equal(late.end, 1.0);
+
+  // A clip with no sound in it keeps all of itself, and a window that cannot
+  // hold a sound keeps the clip rather than an empty stretch.
+  assert.deepEqual(
+    mobileChatHelpers.vocalizationTrimWindow(0.5, { start: 0, end: 0 }, lead, tail),
+    { start: 0, end: 0.5 },
+  );
+  assert.deepEqual(
+    mobileChatHelpers.vocalizationTrimWindow(0.5, null, lead, tail),
+    { start: 0, end: 0.5 },
+  );
 });
 
 test('the hum\'s fall is placed on the sound, not on the silence around it', () => {
@@ -657,7 +697,7 @@ test('the reply whose aside was cut in half speaks whole sentences, none of them
   const aside = sentence(sentences[2]);
 
   assert.equal(aside.variant, 'marked');
-  assert.equal(aside.text.startsWith('mmm, and you know, a berry that is too ripe'), true, aside.text);
+  assert.equal(aside.text.startsWith(`${HUM}, and you know, a berry that is too ripe`), true, aside.text);
   assert.equal(aside.text.endsWith('down your wrist.'), true, aside.text);
   assert.equal(aside.text.includes('('), false, aside.text);
   assert.equal(aside.text.includes(')'), false, aside.text);
@@ -756,17 +796,30 @@ test('the open sound is cut out the same way, and its h\'s still decide the shap
 
 test('a sound with words pressed against it is not a clause of its own', () => {
   // "say mmm" marks no pause, so the sound is inside the clause with the words:
-  // cutting there would steal the word before it and change what was said.
+  // cutting there would steal the word before it and change what was said. It
+  // is still respelled -- the clause keeps its words, the hum keeps its sound.
   const built = spokenPieces('say mmm to me.');
 
   assert.equal(built.segments.length, 1);
   assert.deepEqual(built.segments[0], {
-    text: 'say mmm to me.', variant: 'base', tone: null, pitchStart: null,
+    text: `say ${HUM} to me.`, variant: 'base', tone: null, pitchStart: null,
   });
-  // Nor is a spelling the voices already say right, or a unit.
+  // Nor is a unit, or the agreement's two beats.
   assert.equal(spokenPieces('ten mm, exactly.').segments.length, 1);
-  assert.equal(spokenPieces('hmm, go on.').segments.length, 1);
   assert.equal(spokenPieces('mhm, go on.').segments.length, 1);
+});
+
+test('the canonical hum standing as a clause is cut out like any other', () => {
+  // "hmm" is no longer a spelling the pass leaves alone -- it is the hum -- so
+  // a clause of it is drawn out on its own, at the plain shape: the h in the
+  // spelling is the spelling, not a breath.
+  const built = spokenPieces('hmm, go on.');
+
+  assert.equal(built.segments.length, 2);
+  assert.deepEqual(built.segments[0], {
+    text: `${HUM}.`, variant: VOCALIZATION, tone: null, pitchStart: 1.0,
+  });
+  assert.equal(built.segments[1].text, 'go on.');
 });
 
 test('a sound inside a link or an address is not cut out', () => {
