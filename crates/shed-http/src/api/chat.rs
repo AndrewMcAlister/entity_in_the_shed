@@ -1,20 +1,30 @@
 //! `POST /api/chat` — the browser's working turn.
 //!
-//! Validate the message, resolve the selected character and model, run the
-//! turn through [`crate::api::tools`]'s loop — the discovered MCP tools on
-//! offer, tool calls executed and answered — and return the reply document's
-//! text. The deferred job, persona history and recovery arrive with their
-//! planned slices.
+//! Validate the message, resolve the selected character and model, assemble the
+//! turn's system message — the base prompt, the runtime context, the character
+//! card, the language block, the mode template and the tone list
+//! (`crate::api::prompt`) — read the conversation's own history, run the turn
+//! through [`crate::api::tools`]'s loop and store the two new rows. The deferred
+//! job, persona summarisation and recovery arrive with their planned slices.
+
+use std::path::PathBuf;
 
 use axum::body::Body;
 use axum::extract::{Request, State};
 use axum::response::Response;
+use chrono::{DateTime, Utc};
 use serde_json::{json, Map, Value};
-use shed_prompts::language::build_language_system_prompt;
+use shed_conversation::{
+    conversation_filename, conversation_history, conversation_identity,
+    read_conversation_record_file, write_conversation_record_file, ConversationMessage,
+    ConversationRecord, ConversationRoot,
+};
+use shed_prompts::template::{build_mode_prompt, load_base_system_prompt};
 use shed_store::resolve_client_id;
 use shed_text::text_or_empty;
 
 use crate::api::entity::{effective_enabled, json_object};
+use crate::api::prompt::normalize_delivery_style;
 use crate::json::{api_error_response, jsonify};
 use crate::request_id::RequestId;
 use crate::state::{AppCore, AppState};
@@ -41,30 +51,199 @@ pub async fn chat(state: State<AppState>, id: RequestId, request: Request) -> Re
         );
     };
 
-    let client_id = resolve_client_id(&text_or_empty(body.get("client_id")));
-    let profile = character_profile(&state, &body);
-    let client_ip = crate::api::auth::client_ip(&headers, remote);
-    let discovered = crate::api::tools::discover_tools(&state, client_ip.as_deref()).await;
-    let system = format!(
-        "{}\n\n{}",
-        shed_characters::profile::build_character_system_prompt(&profile),
-        build_language_system_prompt(&text_or_empty(body.get("preferred_language")))
-    );
-    match crate::api::tools::run_tool_loop(
-        &state,
-        &model,
-        &system,
-        &message,
-        &discovered,
-        client_ip.as_deref(),
-    )
-    .await
-    {
-        Ok(reply) => jsonify(&chat_payload(
-            &state, &client_id, &model, &profile, &reply, &body,
-        )),
+    match run_turn(&state, &headers, remote, &body, &message, &model).await {
+        Ok(payload) => jsonify(&payload),
         Err(error) => api_error_response(&error, 500, "chat_failed", None, &id.0),
     }
+}
+
+/// The turn itself: the character, the style, the system message, the history,
+/// the engine's answer and the two rows that record it.
+async fn run_turn(
+    state: &AppCore,
+    headers: &axum::http::HeaderMap,
+    remote: Option<std::net::IpAddr>,
+    body: &Map<String, Value>,
+    message: &str,
+    model: &str,
+) -> Result<Value, String> {
+    let client_id = resolve_client_id(&text_or_empty(body.get("client_id")));
+    let profile = character_profile(state, body);
+    let client_ip = crate::api::auth::client_ip(headers, remote);
+    let discovered = crate::api::tools::discover_tools(state, client_ip.as_deref()).await;
+
+    // One answer for the prompt, the sampler and the style the reply reports:
+    // the page's four delivery styles, and `normal` for anything else.
+    let delivery_style = normalize_delivery_style(&text_or_empty(body.get("delivery_style")));
+    let now = utc_now();
+    let system = system_prompt(state, body, &profile, message, delivery_style, &discovered)?;
+    let conversation = Conversation::resolve(state, body, &profile, client_ip.as_deref());
+    let record = conversation.record();
+    let history = conversation_history(
+        &record,
+        &conversation.key,
+        &conversation.character_identity,
+        state.config.conversation_max_messages,
+        now,
+        state.config.conversation_reunion_seconds,
+        None,
+    );
+    let turn = crate::api::tools::TurnRequest {
+        model,
+        system: &system,
+        history: &history,
+        user_message: message,
+        response_mode: delivery_style,
+        client_ip: client_ip.as_deref(),
+    };
+    let reply = crate::api::tools::run_tool_loop(state, &turn, &discovered).await?;
+    conversation.persist(&record, message, &reply, delivery_style, now);
+    Ok(chat_payload(
+        state,
+        &client_id,
+        model,
+        &profile,
+        &reply,
+        body,
+        delivery_style,
+    ))
+}
+
+/// The turn's one system message: the source's combined prompt, built from the
+/// files on disk, the character's own card and the tools this turn discovered.
+fn system_prompt(
+    state: &AppCore,
+    body: &Map<String, Value>,
+    profile: &Value,
+    user_text: &str,
+    delivery_style: &str,
+    discovered: &[crate::api::tools::DiscoveredTool],
+) -> Result<String, String> {
+    let base_dir = &state.config.base_dir;
+    let base = load_base_system_prompt(base_dir)?;
+    let facts = shed_characters::profile::character_facts(Some(profile));
+    let mode_prompt =
+        build_mode_prompt(base_dir, delivery_style, Some(profile), user_text, &facts)?;
+    let tool_descriptions: Vec<(String, String)> = discovered
+        .iter()
+        .map(|entry| (entry.tool.name.clone(), entry.tool.description.clone()))
+        .collect();
+    Ok(crate::api::prompt::build_combined_system_prompt(
+        &base,
+        &tool_descriptions,
+        &shed_characters::profile::build_character_system_prompt(profile),
+        &text_or_empty(body.get("preferred_language")),
+        &mode_prompt,
+        utc_now(),
+    ))
+}
+
+/// Where one request's conversation lives: its key, the record's file, and the
+/// character identity the record's prompt block (when there is one) is keyed by.
+struct Conversation {
+    /// The browser's id, else its address (`conversation_identity`); empty when
+    /// the request named neither, and an empty key names no history.
+    key: String,
+    /// The record's file, or `None` for a request that named no conversation.
+    path: Option<PathBuf>,
+    /// The character the conversation is with, as the block key spells it
+    /// (`character_prompt_cache_identity`, `agent.py:3115`).
+    character_identity: String,
+}
+
+impl Conversation {
+    /// Resolve the request's conversation under `STORAGE_ROOT/Conversations` —
+    /// the source's `MEMORY_DIR` (`agent.py:308`) — in the character's own
+    /// folder (`conversation_record_path`, `:3824`).
+    fn resolve(
+        state: &AppCore,
+        body: &Map<String, Value>,
+        profile: &Value,
+        client_ip: Option<&str>,
+    ) -> Self {
+        // The supplied id, not the server-minted replacement: a browser that never
+        // stores the minted one would otherwise start a new conversation per turn.
+        let supplied = text_or_empty(body.get("client_id"));
+        let key = conversation_identity(Some(supplied.as_str()), client_ip).unwrap_or_default();
+        let slug = text_or_empty(profile.get("slug"));
+        let path = conversation_filename(&key).ok().map(|filename| {
+            ConversationRoot {
+                memory_dir: state.config.storage_root.join("Conversations"),
+            }
+            .record_path(&filename, Some(slug.as_str()))
+        });
+        let cache_id = text_or_empty(profile.get("cache_id"));
+        let character_identity = if cache_id.is_empty() { slug } else { cache_id };
+        Self {
+            key,
+            path,
+            character_identity,
+        }
+    }
+
+    /// The stored record, or the empty one for a conversation no file holds yet.
+    fn record(&self) -> ConversationRecord {
+        self.path
+            .as_ref()
+            .map(|path| read_conversation_record_file(path))
+            .unwrap_or_default()
+    }
+
+    /// `append_conversation_message` (`agent.py:5006`): the user's own words and
+    /// the reply appended as two rows, with the style the turn was spoken in
+    /// stamped on the record.
+    ///
+    /// Append-only: nothing is trimmed here. A conversation is allowed to run past
+    /// its cap until the idle housekeeper notices it has gone quiet, so a turn
+    /// never pays for the summary of a conversation still in progress. A record
+    /// that cannot be stored is a warning, not a failed reply: the next turn reads
+    /// the file it finds.
+    fn persist(
+        &self,
+        record: &ConversationRecord,
+        user_message: &str,
+        reply: &str,
+        delivery_style: &str,
+        now: DateTime<Utc>,
+    ) {
+        let Some(path) = self.path.as_ref() else {
+            return;
+        };
+        let mut record = record.clone();
+        let timestamp = now.to_rfc3339();
+        let stored_user = user_message.trim();
+        if !stored_user.is_empty() {
+            record.messages.push(ConversationMessage {
+                role: "user".to_owned(),
+                content: stored_user.to_owned(),
+                timestamp: timestamp.clone(),
+            });
+        }
+        let stored_reply = reply.trim();
+        if !stored_reply.is_empty() {
+            record.messages.push(ConversationMessage {
+                role: "assistant".to_owned(),
+                content: stored_reply.to_owned(),
+                timestamp,
+            });
+        }
+        if !delivery_style.is_empty() {
+            record.delivery_style = Some(delivery_style.to_owned());
+        }
+        if let Err(error) = write_conversation_record_file(path, &record) {
+            tracing::warn!("the conversation record could not be stored: {error}");
+        }
+    }
+}
+
+/// The wall clock, read from `std`: the workspace builds chrono without its
+/// `clock` feature, as `shed-conversation`'s own sweep does.
+fn utc_now() -> DateTime<Utc> {
+    let Ok(since_epoch) = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH) else {
+        return DateTime::UNIX_EPOCH;
+    };
+    let seconds = i64::try_from(since_epoch.as_secs()).unwrap_or(i64::MAX);
+    DateTime::from_timestamp(seconds, since_epoch.subsec_nanos()).unwrap_or(DateTime::UNIX_EPOCH)
 }
 
 fn resolve_model(state: &AppCore, body: &Map<String, Value>) -> Option<String> {
@@ -102,16 +281,16 @@ fn chat_payload(
     profile: &Value,
     reply: &str,
     body: &Map<String, Value>,
+    delivery_style: &str,
 ) -> Value {
     let entity = &state.config.entity;
     let preference = state.entity_preference(client_id);
-    let delivery_style = text_or_empty(body.get("delivery_style")).trim().to_owned();
     json!({
         "ok": true,
         "reply": reply,
         "reply_markup": "",
         "model": model,
-        "delivery_style": if delivery_style.is_empty() { "normal" } else { &delivery_style },
+        "delivery_style": delivery_style,
         "preferred_language": text_or_empty(body.get("preferred_language")),
         "client_id": client_id,
         "proactive_enabled": effective_enabled(entity.proactive_enabled, preference),

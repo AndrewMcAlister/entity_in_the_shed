@@ -25,8 +25,8 @@ pub use catalog::{
 pub use edge::{synthesize_edge, synthesize_edge_spoken, token, EdgeSynthesisError};
 pub use settings::{
     edge_pitch_string, edge_rate_string, edge_volume_string, narrator_voice, spoken_segments,
-    tts_settings, SpokenSegment, NARRATION_RATE_MULTIPLIER, NARRATION_VOLUME_MULTIPLIER,
-    NARRATOR_VOICE, NARRATOR_VOICE_FEMALE, NARRATOR_VOICE_MALE,
+    tone_settings, tts_settings, SpokenSegment, NARRATION_RATE_MULTIPLIER,
+    NARRATION_VOLUME_MULTIPLIER, NARRATOR_VOICE, NARRATOR_VOICE_FEMALE, NARRATOR_VOICE_MALE,
 };
 pub use speech_pauses::{
     cut_mp3_frames, punctuation_pause_windows, read_mp3_frames, speech_pause_cuts,

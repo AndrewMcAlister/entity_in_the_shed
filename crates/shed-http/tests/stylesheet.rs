@@ -19,6 +19,7 @@
 //! them itself; the workspace's `unused_crate_dependencies` lint judges the
 //! binary on its own uses.
 use axum as _;
+use chrono as _;
 use http_body_util as _;
 use reqwest as _;
 use serde as _;

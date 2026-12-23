@@ -21,6 +21,49 @@ const TONES: [(&str, f64, f64, f64); 7] = [
     ("soothing", 0.9, -8.0, 0.8),
 ];
 
+/// The one-line description each tone advertises to the model, the source's own
+/// wording (`TONE_TTS_SETTINGS`, `agent.py:621-667`). The numbers above are the
+/// clone's where the user retuned them; the words are what the tone means, and
+/// they are what the prompt lists.
+const TONE_DESCRIPTIONS: [(&str, &str); 7] = [
+    ("alluring", "lower, slower, softer - warm and intimate"),
+    (
+        "whisper",
+        "very soft and slow, barely audible - secretive or conspiratorial",
+    ),
+    (
+        "cheerful",
+        "brighter, quicker, higher - upbeat and friendly",
+    ),
+    ("somber", "deeper, slower, heavier - grave, sad, or weighty"),
+    (
+        "excited",
+        "faster, higher, more energetic - thrilled or eager",
+    ),
+    ("stern", "firm, deliberate, lower - commanding or reproving"),
+    ("soothing", "slow, gentle, soft - calm and reassuring"),
+];
+
+/// `TONE_TTS_SETTINGS` as the tone prompt reads it: one entry per tone, keyed by
+/// name so `shed_prompts::tone::build_tone_system_prompt` lists them sorted and
+/// with their description.
+///
+/// Only `description` is read by the prompt builder, which is why this map
+/// carries nothing else: the rate, pitch and volume each tone applies stay in
+/// [`tts_settings`], where the speech route reads them.
+#[must_use]
+pub fn tone_settings() -> std::collections::BTreeMap<String, serde_json::Value> {
+    TONE_DESCRIPTIONS
+        .iter()
+        .map(|(name, description)| {
+            (
+                (*name).to_owned(),
+                serde_json::json!({"description": description}),
+            )
+        })
+        .collect()
+}
+
 /// The rate scene-setting prose is read at, relative to the dialogue around
 /// it: half again as fast as normal speech.
 pub const NARRATION_RATE_MULTIPLIER: f64 = 1.5;
@@ -431,5 +474,28 @@ mod tests {
         assert_eq!(narrator_voice("fr-FR", "female"), NARRATOR_VOICE);
         assert_eq!(narrator_voice("pt-BR", "male"), NARRATOR_VOICE);
         assert_eq!(narrator_voice("", "female"), NARRATOR_VOICE);
+    }
+
+    #[test]
+    fn every_tone_advertises_a_description_to_the_model() {
+        // `build_tone_system_prompt` renders one line per entry of this map, so a
+        // tone missing here is a tone the model is never told it may use -- and a
+        // tone whose description is blank is a bare name with no meaning.
+        let settings = tone_settings();
+        assert_eq!(settings.len(), TONES.len());
+        for (name, _, _, _) in TONES {
+            let entry = settings
+                .get(name)
+                .unwrap_or_else(|| panic!("no tone settings for {name}"));
+            let description = entry
+                .get("description")
+                .and_then(serde_json::Value::as_str)
+                .unwrap_or("");
+            assert!(!description.trim().is_empty(), "{name} needs a description");
+        }
+        assert_eq!(
+            settings["alluring"]["description"],
+            "lower, slower, softer - warm and intimate"
+        );
     }
 }

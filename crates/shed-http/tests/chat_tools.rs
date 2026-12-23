@@ -4,6 +4,7 @@
 //! file pins is the wiring between them â€” the tools array on the wire, the
 //! executed call, the `role:"tool"` answer, and the round cap.
 
+use chrono as _;
 use reqwest as _;
 use serde as _;
 use shed_characters as _;
@@ -638,4 +639,143 @@ async fn post_auth(state: &AppState, uri: &str, forwarded: Option<&str>) -> (Sta
         Err(error) => panic!("json: {error}"),
     };
     (status, payload)
+}
+
+/// An engine with no MCP service in reach: discovery offers nothing, so the turn
+/// is the plain prompt-and-reply path the sampler tests are about.
+async fn text_only_turn(reply: &str) -> (FakeEngine, FakeMcp) {
+    let mcp = FakeMcp::start(json!([]), "").await;
+    let engine = FakeEngine::start(vec![text_reply(reply)]).await;
+    (engine, mcp)
+}
+
+#[tokio::test]
+async fn an_in_love_turn_sends_the_sources_sampler_block() {
+    let (engine, mcp) = text_only_turn("[smiles] Hello, my darling.").await;
+
+    let (status, payload) = chat(
+        state(&engine, &mcp),
+        json!({"message": "hello", "delivery_style": "in-love"}),
+        None,
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::OK, "{payload}");
+    assert_eq!(payload["delivery_style"], json!("in-love"));
+    let request = engine.request(0);
+    assert_eq!(request["temperature"], json!(0.1), "in-love stays cold");
+    assert_eq!(request["repeat_penalty"], json!(1.1));
+    assert_eq!(request["repeat_last_n"], json!(512));
+    assert_eq!(request["presence_penalty"], json!(0.0));
+    assert_eq!(request["frequency_penalty"], json!(0.0));
+    assert_eq!(
+        request["dry_multiplier"],
+        json!(0.8),
+        "DRY is the loop-breaker"
+    );
+    assert_eq!(request["dry_base"], json!(1.75));
+    assert_eq!(request["dry_allowed_length"], json!(2));
+    assert_eq!(request["dry_penalty_last_n"], json!(4096));
+    assert_eq!(request["stop"], json!(["<|endoftext|>", "<|user|>"]));
+    assert_eq!(
+        request["chat_template_kwargs"]["enable_thinking"],
+        json!(false)
+    );
+}
+
+#[tokio::test]
+async fn each_mode_picks_its_own_temperature_and_an_unknown_mode_reads_normal() {
+    let (engine, mcp) = text_only_turn("Boo.").await;
+    let (status, _) = chat(
+        state(&engine, &mcp),
+        json!({"message": "hi", "delivery_style": "spooky"}),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(engine.request(0)["temperature"], json!(0.65));
+
+    let (status, payload) = chat(
+        state(&engine, &mcp),
+        json!({"message": "hi", "delivery_style": "panto"}),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{payload}");
+    assert_eq!(payload["delivery_style"], json!("normal"));
+    assert_eq!(
+        engine.request(1)["temperature"],
+        json!(0.1),
+        "a mode the page does not offer is sampled as normal"
+    );
+}
+
+#[tokio::test]
+async fn the_turns_system_message_carries_the_mode_prompt_the_tone_list_and_the_clock() {
+    let (engine, mcp) = text_only_turn("Oh, you are here at last.").await;
+
+    let (status, _) = chat(
+        state(&engine, &mcp),
+        json!({"message": "hello", "delivery_style": "in-love"}),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+
+    let system = engine.request(0)["messages"][0]["content"]
+        .as_str()
+        .unwrap_or_default()
+        .to_owned();
+    assert!(
+        system.contains("Write the assistant reply in an overly affectionate and loving mode."),
+        "the in-love template itself is in the prompt"
+    );
+    assert!(
+        !system.contains("User request:"),
+        "the template's worked example is cut, the real request travels as its own message"
+    );
+    assert!(system.contains("Trusted runtime context:"));
+    assert!(system.contains("Available voice tone tags:"));
+    assert!(system.contains("- alluring: lower, slower, softer - warm and intimate"));
+}
+
+#[tokio::test]
+async fn the_second_turn_carries_the_first_turns_rows_back_to_the_engine() {
+    let (engine, mcp) = text_only_turn("[laughs] First reply.").await;
+    let browser = "0123456789abcdef0123456789abcdef";
+
+    let (status, _) = chat(
+        state(&engine, &mcp),
+        json!({"message": "remember me", "client_id": browser, "delivery_style": "in-love"}),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let (status, _) = chat(
+        state(&engine, &mcp),
+        json!({"message": "and again", "client_id": browser, "delivery_style": "in-love"}),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(engine.request_count(), 2);
+
+    let second = engine.request(1);
+    let messages = second["messages"].as_array().cloned().unwrap_or_default();
+    assert_eq!(messages[0]["role"], json!("system"));
+    assert_eq!(
+        messages[1],
+        json!({"role": "user", "content": "remember me"}),
+        "the first turn's question is back in the prompt"
+    );
+    assert_eq!(
+        messages[2],
+        json!({"role": "assistant", "content": "[laughs] First reply."}),
+        "and so is the reply it got"
+    );
+    assert_eq!(
+        messages[3],
+        json!({"role": "user", "content": "and again"}),
+        "with this turn's words after them"
+    );
 }

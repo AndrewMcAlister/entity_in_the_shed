@@ -5,6 +5,10 @@ edition.workspace = true
 
 [dependencies]
 axum = { workspace = true }
+# api/chat.rs: the timestamp a conversation row is stamped with, and the hour the
+# runtime context names. Read from the `std` clock, as `shed-conversation` does,
+# because the workspace builds chrono without its `clock` feature.
+chrono = { workspace = true }
 # api/auth.rs: the market data door's REST login (MDS's MCP has no login tool).
 reqwest = { workspace = true }
 serde = { workspace = true } # api/mod.rs: `#[derive(Deserialize)]` for the query args

@@ -74,6 +74,13 @@ pub struct AppConfig {
     pub tts: TtsSettings,
     /// The entity block `/api/entity/*` answers from.
     pub entity: EntitySettings,
+    /// `CONVERSATION_MAX_MESSAGES` (`agent.py:712`): the most stored rows the
+    /// exact tail of a conversation may put in one turn's prompt, floored at 1.
+    pub conversation_max_messages: i64,
+    /// `CONVERSATION_REUNION_SECONDS` (`agent.py:716`): the quiet gap after
+    /// which a returning person is greeted by name, floored at 0 — and 0 turns
+    /// the greeting off, as the source's own `<= 0` check does.
+    pub conversation_reunion_seconds: i64,
 }
 
 impl AppConfig {
@@ -124,6 +131,9 @@ impl AppConfig {
             ),
             tts: TtsSettings::from_source(src),
             entity: EntitySettings::from_source(src),
+            conversation_max_messages: getenv_int(src, "CONVERSATION_MAX_MESSAGES", 10).max(1),
+            conversation_reunion_seconds: getenv_int(src, "CONVERSATION_REUNION_SECONDS", 3600)
+                .max(0),
         })
     }
 }

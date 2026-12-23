@@ -24,6 +24,7 @@ mod chat;
 mod entity;
 mod models;
 mod picker;
+mod prompt;
 mod speak;
 mod tools;
 

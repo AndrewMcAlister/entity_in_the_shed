@@ -11,7 +11,11 @@ use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock, PoisonError};
 
+use fancy_regex::Regex;
+use serde_json::Value;
 use shed_text::py_splitlines;
+
+use crate::variables::{prompt_template_variables, render_prompt_variables};
 
 /// One loaded template: its frontmatter and its body
 /// (`agent.py:2131`'s `{"metadata": …, "body": …}` dict).
@@ -195,4 +199,58 @@ pub fn prompt_allows_laugh(
         .map_or("0", String::as_str)
         .trim()
         == "1")
+}
+
+/// `BASE_SYSTEM_PROMPT` (`agent.py:600`): `prompts/system_prompt.md`, trimmed.
+///
+/// The source reads this at import, so a missing file stops the app booting.
+/// The clone reads it per turn — the file is one small read against a turn that
+/// is about to spend seconds in the engine — and reports a missing one as the
+/// turn's own error rather than refusing to start without it.
+pub fn load_base_system_prompt(base_dir: &Path) -> Result<String, String> {
+    let path = base_dir.join("prompts").join("system_prompt.md");
+    let text = std::fs::read_to_string(&path)
+        .map_err(|exc| format!("Failed to read the base system prompt: {exc}"))?
+        .trim_start_matches('\u{feff}')
+        .to_owned();
+    Ok(text.trim().to_owned())
+}
+
+/// `build_mode_prompt` (`agent.py:2190`): the mode's template with the
+/// character's own details interpolated and the worked example's trailing
+/// `User request:` block cut away — the real request travels as its own message.
+///
+/// `facts` is what `character_facts` returns for the profile. It is a parameter
+/// because the layer map keeps this crate clear of `shed-characters`, exactly as
+/// it is for [`prompt_template_variables`].
+pub fn build_mode_prompt(
+    base_dir: &Path,
+    delivery_style: &str,
+    character_profile: Option<&Value>,
+    user_text: &str,
+    facts: &Value,
+) -> Result<String, String> {
+    let variables = prompt_template_variables(
+        character_profile,
+        &Value::String(user_text.to_owned()),
+        facts,
+    );
+    let template = load_prompt_template(base_dir, delivery_style)?;
+    let rendered = render_prompt_variables(&Value::String(template.body), &variables);
+    Ok(strip_user_request_tail(&rendered).trim().to_owned())
+}
+
+/// `re.sub(r"\n*User request:\s*\n.*$", "", rendered, flags=re.IGNORECASE | re.DOTALL)`.
+///
+/// The trailing whitespace the pattern leaves is the caller's `.strip()`.
+fn strip_user_request_tail(rendered: &str) -> String {
+    static TAIL: OnceLock<Option<Regex>> = OnceLock::new();
+    let Some(re) = TAIL
+        .get_or_init(|| Regex::new(r"(?is)\n*User request:\s*\n.*").ok())
+        .as_ref()
+    else {
+        // A pattern that fails to compile cuts nothing; neither does.
+        return rendered.to_owned();
+    };
+    re.replace(rendered, "").into_owned()
 }

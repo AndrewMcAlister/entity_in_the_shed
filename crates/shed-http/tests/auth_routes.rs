@@ -4,6 +4,7 @@
 //! the envelope, the status each failure wears, and that a successful login
 //! answers with the token the browser stores.
 
+use chrono as _;
 use reqwest as _;
 use serde as _;
 use shed_characters as _;

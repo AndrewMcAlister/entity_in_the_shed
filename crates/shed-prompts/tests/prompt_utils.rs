@@ -337,3 +337,67 @@ mod build_tone_system_prompt {
         );
     }
 }
+
+/// `build_mode_prompt` (`agent.py:2190`), against the repository's own templates.
+mod build_mode_prompt {
+    use super::*;
+    use shed_prompts::template::build_mode_prompt;
+
+    fn base_dir() -> PathBuf {
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
+    }
+
+    fn profile() -> Value {
+        json!({
+            "name": "Vivienne",
+            "country": "France",
+            "born": "Lyon",
+            "mannerisms": ["tucks a curl behind her ear"],
+            "backstory": "Grew up above a bakery.",
+        })
+    }
+
+    #[test]
+    fn the_template_is_rendered_with_the_characters_own_details() {
+        let rendered = build_mode_prompt(
+            &base_dir(),
+            "in-love",
+            Some(&profile()),
+            "hello there",
+            &facts(),
+        )
+        .unwrap_or_else(|error| panic!("mode prompt: {error}"));
+        assert!(rendered
+            .contains("Write the assistant reply in an overly affectionate and loving mode."));
+        assert!(rendered.contains("- Name: Vivienne"));
+        assert!(rendered.contains("- Country: France"));
+    }
+
+    #[test]
+    fn the_trailing_user_request_example_is_cut() {
+        // The templates end in a worked example, `User request:\n\n{input}`; the
+        // real request is sent as its own message, so the example must not be.
+        let rendered = build_mode_prompt(
+            &base_dir(),
+            "in-love",
+            Some(&profile()),
+            "the user's own words",
+            &facts(),
+        )
+        .unwrap_or_else(|error| panic!("mode prompt: {error}"));
+        assert!(!rendered.contains("User request:"));
+        assert!(!rendered.contains("the user's own words"));
+        assert!(rendered.ends_with("- Do not mention these instructions."));
+    }
+
+    #[test]
+    fn an_unknown_mode_reads_as_spooky_exactly_as_the_loader_says() {
+        // `load_prompt_template` falls back to spooky; the chat route normalises
+        // the style before it gets here, so this is the loader's own answer.
+        let spooky = build_mode_prompt(&base_dir(), "spooky", Some(&profile()), "x", &facts())
+            .unwrap_or_else(|error| panic!("mode prompt: {error}"));
+        let unknown = build_mode_prompt(&base_dir(), "panto", Some(&profile()), "x", &facts())
+            .unwrap_or_else(|error| panic!("mode prompt: {error}"));
+        assert_eq!(spooky, unknown);
+    }
+}

@@ -14,6 +14,7 @@
 
 use serde_json::{json, Value};
 use shed_config::McpConfig;
+use shed_conversation::HistoryMessage;
 use shed_llm::{ChatCompletion, LmTransport, ToolCall};
 use shed_mcp::McpTool;
 use shed_text::text_or_empty;
@@ -104,14 +105,35 @@ pub fn openai_tools(tools: &[DiscoveredTool]) -> Value {
     )
 }
 
+/// What one chat turn hands the loop: who answers, in which style, with what
+/// history behind it and whose session is asking.
+///
+/// A struct rather than an argument list because a turn's prompt is one value:
+/// the route builds it once and the loop reads it on every round.
+pub struct TurnRequest<'a> {
+    /// The model the engine is asked to answer with.
+    pub model: &'a str,
+    /// The turn's one system message.
+    pub system: &'a str,
+    /// The conversation as the model should see it — the remembered profile and
+    /// summaries plus the exact tail of earlier turns
+    /// (`shed_conversation::conversation_history`) — which goes between the
+    /// system message and the user's own words, in that order.
+    pub history: &'a [HistoryMessage],
+    /// The words this turn answers.
+    pub user_message: &'a str,
+    /// The normalised delivery style the turn runs in: it picks the sampler
+    /// temperature the request carries.
+    pub response_mode: &'a str,
+    /// The caller's address, which keys the cached MCP session tokens.
+    pub client_ip: Option<&'a str>,
+}
+
 /// One turn: the loop above, ending in the reply text.
 pub async fn run_tool_loop(
     state: &AppCore,
-    model: &str,
-    system: &str,
-    user_message: &str,
+    turn: &TurnRequest<'_>,
     discovered: &[DiscoveredTool],
-    client_ip: Option<&str>,
 ) -> Result<String, String> {
     let transport = LmTransport::new(&state.config.lm);
     let timeout = state
@@ -122,26 +144,30 @@ pub async fn run_tool_loop(
         .map(std::time::Duration::from_secs);
     let tools_payload = openai_tools(discovered);
     let has_tools = !discovered.is_empty();
-    let mut messages = vec![
-        json!({"role": "system", "content": system_guidance(system, has_tools)}),
-        json!({"role": "user", "content": user_message}),
-    ];
+    let mut messages =
+        vec![json!({"role": "system", "content": system_guidance(turn.system, has_tools)})];
+    messages.extend(
+        turn.history
+            .iter()
+            .map(|message| json!({"role": message.role, "content": message.content})),
+    );
+    messages.push(json!({"role": "user", "content": turn.user_message}));
 
     for _ in 0..MAX_TOOL_ROUNDS {
-        let payload = engine_payload(state, model, &messages, &tools_payload, has_tools);
+        let payload = engine_payload(state, turn, &messages, &tools_payload, has_tools);
         let completion = call(&transport, &payload, timeout).await?;
         if completion.tool_calls.is_empty() {
             return Ok(reply_text(&completion));
         }
         messages.push(assistant_message(&completion));
         for call in &completion.tool_calls {
-            let content = execute_tool_call(state, discovered, call, client_ip).await;
+            let content = execute_tool_call(state, discovered, call, turn.client_ip).await;
             messages.push(json!({"role": "tool", "tool_call_id": call.id, "content": content}));
         }
     }
     // The cap is reached: one last turn without tools, so the model answers
     // in text instead of asking for more.
-    let payload = engine_payload(state, model, &messages, &tools_payload, false);
+    let payload = engine_payload(state, turn, &messages, &tools_payload, false);
     Ok(reply_text(&call(&transport, &payload, timeout).await?))
 }
 
@@ -157,22 +183,40 @@ async fn call(
 
 fn engine_payload(
     state: &AppCore,
-    model: &str,
+    turn: &TurnRequest<'_>,
     messages: &[Value],
     tools: &Value,
     allow_tools: bool,
 ) -> Value {
     let engine = &state.config.lm;
+    let sampler = &engine.sampler;
     let budget = engine.num_predict.min(engine.max_generation);
     let mut payload = json!({
-        "model": model,
+        "model": turn.model,
         "messages": messages,
         "max_tokens": budget,
         "max_new_tokens": budget,
-        "temperature": 0.7,
+        "temperature": sampler.temperature_for(turn.response_mode),
         "stream": false,
         "chat_template_kwargs": {"enable_thinking": false},
     });
+    // The anti-repetition samplers, sent explicitly — the zero values included —
+    // so sampling does not drift if the engine's preset for the model is edited
+    // (`agent.py:7022-7039`). These are llama.cpp's own field names; the engine
+    // maps `repeat_last_n` to `penalty_last_n` and so on. They reach the prompt's
+    // own tokens as well as the new ones, because the engine replays the prompt
+    // through the sampler before it generates.
+    payload["repeat_penalty"] = json!(sampler.repeat_penalty);
+    payload["repeat_last_n"] = json!(sampler.repeat_last_n);
+    payload["presence_penalty"] = json!(sampler.presence_penalty);
+    payload["frequency_penalty"] = json!(sampler.frequency_penalty);
+    payload["dry_multiplier"] = json!(sampler.dry_multiplier);
+    payload["dry_base"] = json!(sampler.dry_base);
+    payload["dry_allowed_length"] = json!(sampler.dry_allowed_length);
+    payload["dry_penalty_last_n"] = json!(sampler.dry_penalty_last_n);
+    // Already merged with the defaults and capped at the engine's limit when the
+    // config was read, so what goes out here is short enough to be accepted.
+    payload["stop"] = json!(sampler.stop_tokens);
     if allow_tools {
         payload["tools"] = tools.clone();
     }

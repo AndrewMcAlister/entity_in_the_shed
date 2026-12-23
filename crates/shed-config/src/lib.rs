@@ -17,7 +17,7 @@ pub mod parse;
 
 pub use config::{AppConfig, LogLevel, McpConfig, TtsSettings};
 pub use envsrc::EnvSource;
-pub use lm::{LmEngine, LmStudio};
+pub use lm::{LmEngine, LmSampler, LmStudio};
 
 /// A startup configuration failure, always naming the key (or file) at fault.
 /// Python had no such type — bad values crashed deep inside import-time code.

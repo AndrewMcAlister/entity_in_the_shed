@@ -7,11 +7,12 @@
 //! `398-402` (the context-window sizes), `461` (`LM_ENGINE_REPLY_TIMEOUT`) and
 //! `1312-1324` (`lmstudio_models_root`).
 //!
-//! Only the settings the shipped stages read are carried. The rest of the
-//! `LM_ENGINE_*` block — `LM_ENGINE_KEEP_ALIVE`, the sampler temperatures,
-//! `LM_ENGINE_STREAM_CHAT` — arrives with the stage that sends a chat request,
-//! which is why this file is a slice of `agent.py`'s engine block rather than
-//! the whole of it.
+//! Only the settings the shipped stages read are carried. The sampler block —
+//! the per-mode temperatures, the repeat/DRY penalties and the stop list — arrived
+//! with the chat turn that sends it (`agent.py:407-441`, `544-558`); the rest of
+//! the `LM_ENGINE_*` block (`LM_ENGINE_KEEP_ALIVE`, `LM_ENGINE_STREAM_CHAT`)
+//! arrives with the stage that needs it, which is why this file is still a slice
+//! of `agent.py`'s engine block rather than the whole of it.
 
 use std::path::PathBuf;
 
@@ -62,6 +63,48 @@ pub const DEFAULT_LARGE_MODEL_SIZE_GB: f64 = 12.0;
 /// watchdog off rather than setting it short.
 pub const DEFAULT_REPLY_TIMEOUT_SECONDS: i64 = 500;
 
+/// The per-delivery-style sampling temperatures (`agent.py:417-420`).
+///
+/// Normal and in-love stay cold and predictable; only the theatrical modes get
+/// headroom, and spooky deliberately stays in the range where the prompt supplies
+/// the language instead of the sampler. The source's own note is the reason the
+/// defaults are these numbers and not something hotter: "above roughly 0.7 the
+/// extra randomness mostly shows up as extra sentences, repeated imagery and
+/// restated answers".
+pub const DEFAULT_NORMAL_TEMPERATURE: f64 = 0.1;
+pub const DEFAULT_IN_LOVE_TEMPERATURE: f64 = 0.1;
+pub const DEFAULT_SPOOKY_TEMPERATURE: f64 = 0.65;
+pub const DEFAULT_SHAKESPEAREAN_TEMPERATURE: f64 = 0.5;
+
+/// The anti-repetition sampler block (`agent.py:550-557`), each with the floor
+/// the source clamps it with: `max(0.01, …)` on the repeat penalty, `max(0.0, …)`
+/// on DRY's multiplier and `max(1.0, …)` on DRY's base.
+///
+/// DRY is the primary loop-breaker: it penalises repeated *sequences* of tokens,
+/// so it leaves ordinary reuse of individual words alone — which is why the
+/// presence and frequency penalties stay at 0.0. The two `_LAST_N` windows are
+/// sent explicitly because a server clamps a negative one to 0, which switches
+/// the sampler off rather than meaning "the whole context".
+pub const DEFAULT_REPEAT_PENALTY: f64 = 1.10;
+pub const MIN_REPEAT_PENALTY: f64 = 0.01;
+pub const DEFAULT_REPEAT_LAST_N: i64 = 512;
+pub const DEFAULT_PRESENCE_PENALTY: f64 = 0.0;
+pub const DEFAULT_FREQUENCY_PENALTY: f64 = 0.0;
+pub const DEFAULT_DRY_MULTIPLIER: f64 = 0.8;
+pub const MIN_DRY_MULTIPLIER: f64 = 0.0;
+pub const DEFAULT_DRY_BASE: f64 = 1.75;
+pub const MIN_DRY_BASE: f64 = 1.0;
+pub const DEFAULT_DRY_ALLOWED_LENGTH: i64 = 2;
+pub const DEFAULT_DRY_PENALTY_LAST_N: i64 = 4096;
+
+/// The stop strings a chat turn sends by default (`agent.py:431-434`): the end of
+/// text, and the tag that starts the next speaker.
+pub const DEFAULT_STOP_TOKENS: [&str; 2] = ["<|endoftext|>", "<|user|>"];
+
+/// The most stop strings the server accepts (`agent.py:413`): a fifth string is
+/// not a weaker stop list, it is a 400 and no reply at all.
+pub const MAX_STOP_TOKENS: usize = 4;
+
 /// The engine settings Stage 2 needs in order to reach `GET {host}/v1/models` and
 /// retry it.
 #[derive(Debug, Clone)]
@@ -99,12 +142,15 @@ pub struct LmEngine {
     pub num_predict: u64,
     /// `LM_ENGINE_MAX_GENERATION` (`agent.py:406`): the cap on that request.
     pub max_generation: u64,
+    /// The sampling block a chat turn sends: the per-mode temperatures, the
+    /// anti-repetition penalties and the stop list.
+    pub sampler: LmSampler,
 }
 
 impl LmEngine {
-    /// Read the nine settings. Each read is written on its own line with its name
-    /// spelled out, which is what lets the settings gate match a shipped read to
-    /// the name it reads (`shed-gates/src/settings.rs`).
+    /// Read the engine settings. Each read is written on its own line with its
+    /// name spelled out, which is what lets the settings gate match a shipped
+    /// read to the name it reads (`shed-gates/src/settings.rs`).
     #[must_use]
     pub fn from_source(src: &EnvSource) -> Self {
         let host = getenv_str(src, "LM_ENGINE_HOST", DEFAULT_ENGINE_HOST);
@@ -145,8 +191,175 @@ impl LmEngine {
             ),
             num_predict: getenv_int(src, "LM_ENGINE_NUM_PREDICT", 4096).max(1) as u64,
             max_generation: getenv_int(src, "LM_ENGINE_MAX_GENERATION", 4096).max(1) as u64,
+            sampler: LmSampler::from_source(src),
         }
     }
+}
+
+/// The sampling block one chat request carries (`agent.py:407-441`, `544-558`):
+/// the per-mode temperatures, the anti-repetition penalties and the stop list.
+///
+/// Kept apart from [`LmEngine`] because it is read together and sent together:
+/// every field here goes on the wire with every turn, and none of the engine's
+/// settings do.
+#[derive(Debug, Clone)]
+pub struct LmSampler {
+    /// The sampling temperature of each delivery style (`agent.py:417-420`),
+    /// chosen per turn by [`LmSampler::temperature_for`].
+    pub normal_temperature: f64,
+    pub in_love_temperature: f64,
+    pub spooky_temperature: f64,
+    pub shakespearean_temperature: f64,
+    /// `LM_ENGINE_REPEAT_PENALTY` (`agent.py:550`), floored at
+    /// [`MIN_REPEAT_PENALTY`]: zero would switch the penalty off, where a value
+    /// below one still rewards what it has already said.
+    pub repeat_penalty: f64,
+    /// `LM_ENGINE_REPEAT_LAST_N` (`agent.py:551`): how far back the repeat
+    /// penalty looks. Zero disables it, as the server's own clamp says.
+    pub repeat_last_n: i64,
+    /// `LM_ENGINE_PRESENCE_PENALTY` (`agent.py:552`), sent as written so an
+    /// edited server preset cannot change the turn's sampling.
+    pub presence_penalty: f64,
+    /// `LM_ENGINE_FREQUENCY_PENALTY` (`agent.py:553`), sent as written.
+    pub frequency_penalty: f64,
+    /// `LM_ENGINE_DRY_MULTIPLIER` (`agent.py:554`), the DRY loop-breaker's
+    /// strength; floored at [`MIN_DRY_MULTIPLIER`].
+    pub dry_multiplier: f64,
+    /// `LM_ENGINE_DRY_BASE` (`agent.py:555`), the exponent DRY grows by; floored
+    /// at [`MIN_DRY_BASE`].
+    pub dry_base: f64,
+    /// `LM_ENGINE_DRY_ALLOWED_LENGTH` (`agent.py:556`): the longest repeated
+    /// sequence DRY lets pass unpunished.
+    pub dry_allowed_length: i64,
+    /// `LM_ENGINE_DRY_PENALTY_LAST_N` (`agent.py:557`): how far back DRY looks.
+    pub dry_penalty_last_n: i64,
+    /// `LM_ENGINE_STOP_TOKENS` (`agent.py:414`), merged with the defaults and
+    /// capped at [`MAX_STOP_TOKENS`] by [`merge_stop_tokens`].
+    pub stop_tokens: Vec<String>,
+}
+
+impl LmSampler {
+    /// Read the thirteen sampler settings. Each read is written on its own line
+    /// with its name spelled out, which is what lets the settings gate match a
+    /// shipped read to the name it reads (`shed-gates/src/settings.rs`).
+    #[must_use]
+    pub fn from_source(src: &EnvSource) -> Self {
+        let [normal_temperature, in_love_temperature, spooky_temperature, shakespearean_temperature] =
+            mode_temperatures(src);
+        Self {
+            normal_temperature,
+            in_love_temperature,
+            spooky_temperature,
+            shakespearean_temperature,
+            repeat_penalty: getenv_float(src, "LM_ENGINE_REPEAT_PENALTY", DEFAULT_REPEAT_PENALTY)
+                .max(MIN_REPEAT_PENALTY),
+            repeat_last_n: getenv_int(src, "LM_ENGINE_REPEAT_LAST_N", DEFAULT_REPEAT_LAST_N),
+            presence_penalty: getenv_float(
+                src,
+                "LM_ENGINE_PRESENCE_PENALTY",
+                DEFAULT_PRESENCE_PENALTY,
+            ),
+            frequency_penalty: getenv_float(
+                src,
+                "LM_ENGINE_FREQUENCY_PENALTY",
+                DEFAULT_FREQUENCY_PENALTY,
+            ),
+            dry_multiplier: getenv_float(src, "LM_ENGINE_DRY_MULTIPLIER", DEFAULT_DRY_MULTIPLIER)
+                .max(MIN_DRY_MULTIPLIER),
+            dry_base: getenv_float(src, "LM_ENGINE_DRY_BASE", DEFAULT_DRY_BASE).max(MIN_DRY_BASE),
+            dry_allowed_length: getenv_int(
+                src,
+                "LM_ENGINE_DRY_ALLOWED_LENGTH",
+                DEFAULT_DRY_ALLOWED_LENGTH,
+            ),
+            dry_penalty_last_n: getenv_int(
+                src,
+                "LM_ENGINE_DRY_PENALTY_LAST_N",
+                DEFAULT_DRY_PENALTY_LAST_N,
+            ),
+            stop_tokens: merge_stop_tokens(
+                &configured_stop_tokens(&getenv_str(src, "LM_ENGINE_STOP_TOKENS", "")),
+                &DEFAULT_STOP_TOKENS,
+                MAX_STOP_TOKENS,
+            ),
+        }
+    }
+
+    /// `resolve_model_temperature` (`agent.py:7766-7780`): the sampler
+    /// temperature for one delivery style.
+    ///
+    /// Normal and in-love stay cold and predictable; only the theatrical modes
+    /// get headroom. An unknown or blank mode reads as normal, which is the
+    /// source's own fall-through — and is the same reading the page's
+    /// `normalizeDeliveryStyle` gives it.
+    #[must_use]
+    pub fn temperature_for(&self, response_mode: &str) -> f64 {
+        match response_mode.trim().to_lowercase().as_str() {
+            "shakespearean" => self.shakespearean_temperature,
+            "spooky" => self.spooky_temperature,
+            "in-love" => self.in_love_temperature,
+            _ => self.normal_temperature,
+        }
+    }
+}
+
+/// The four per-delivery-style temperatures (`agent.py:417-420`), read in the
+/// order [`LmSampler`] publishes them: normal, in-love, spooky, shakespearean.
+fn mode_temperatures(src: &EnvSource) -> [f64; 4] {
+    [
+        getenv_float(
+            src,
+            "LM_ENGINE_NORMAL_TEMPERATURE",
+            DEFAULT_NORMAL_TEMPERATURE,
+        ),
+        getenv_float(
+            src,
+            "LM_ENGINE_IN_LOVE_TEMPERATURE",
+            DEFAULT_IN_LOVE_TEMPERATURE,
+        ),
+        getenv_float(
+            src,
+            "LM_ENGINE_SPOOKY_TEMPERATURE",
+            DEFAULT_SPOOKY_TEMPERATURE,
+        ),
+        getenv_float(
+            src,
+            "LM_ENGINE_SHAKESPEAREAN_TEMPERATURE",
+            DEFAULT_SHAKESPEAREAN_TEMPERATURE,
+        ),
+    ]
+}
+
+/// `LM_ENGINE_STOP_TOKENS` split on commas, trimmed, blanks dropped
+/// (`agent.py:414`).
+fn configured_stop_tokens(raw: &str) -> Vec<String> {
+    raw.split(',')
+        .map(|token| token.trim().to_owned())
+        .filter(|token| !token.is_empty())
+        .collect()
+}
+
+/// `merge_stop_tokens` (`agent.py:436-446`): the `stop` list for one request —
+/// configured tokens first, then the defaults, deduplicated, blanks dropped and
+/// the whole capped at `limit`.
+///
+/// The cap is applied here, once, rather than being rediscovered as a 400 on
+/// whichever request happens to carry too many: the server rejects a longer list
+/// outright.
+#[must_use]
+pub fn merge_stop_tokens(configured: &[String], defaults: &[&str], limit: usize) -> Vec<String> {
+    let mut merged: Vec<String> = Vec::new();
+    for token in configured
+        .iter()
+        .map(String::as_str)
+        .chain(defaults.iter().copied())
+    {
+        if !token.is_empty() && !merged.iter().any(|seen| seen == token) {
+            merged.push(token.to_owned());
+        }
+    }
+    merged.truncate(limit);
+    merged
 }
 
 /// `max(FLOOR, …)` on top of what [`getenv_int`] already applied: a parsed value is
@@ -454,5 +667,124 @@ mod tests {
         // the boot smoke test rather than here.
         let studio = LmStudio::from_source(&src(&[("LMSTUDIO_MODELS_DIR", r"D:\Models")]));
         assert_eq!(studio.models_dir, Some(PathBuf::from(r"D:\Models")));
+    }
+
+    #[test]
+    fn the_sampler_block_defaults_to_the_sources_own_numbers() {
+        // Every one of these is sent on the wire; a silent change to one is a
+        // silent change to how every reply is sampled.
+        let engine = LmEngine::from_source(&src(&[]));
+        assert_eq!(
+            engine.sampler.normal_temperature,
+            DEFAULT_NORMAL_TEMPERATURE
+        );
+        assert_eq!(
+            engine.sampler.in_love_temperature,
+            DEFAULT_IN_LOVE_TEMPERATURE
+        );
+        assert_eq!(
+            engine.sampler.spooky_temperature,
+            DEFAULT_SPOOKY_TEMPERATURE
+        );
+        assert_eq!(
+            engine.sampler.shakespearean_temperature,
+            DEFAULT_SHAKESPEAREAN_TEMPERATURE
+        );
+        assert_eq!(engine.sampler.repeat_penalty, DEFAULT_REPEAT_PENALTY);
+        assert_eq!(engine.sampler.repeat_last_n, DEFAULT_REPEAT_LAST_N);
+        assert_eq!(engine.sampler.presence_penalty, DEFAULT_PRESENCE_PENALTY);
+        assert_eq!(engine.sampler.frequency_penalty, DEFAULT_FREQUENCY_PENALTY);
+        assert_eq!(engine.sampler.dry_multiplier, DEFAULT_DRY_MULTIPLIER);
+        assert_eq!(engine.sampler.dry_base, DEFAULT_DRY_BASE);
+        assert_eq!(
+            engine.sampler.dry_allowed_length,
+            DEFAULT_DRY_ALLOWED_LENGTH
+        );
+        assert_eq!(
+            engine.sampler.dry_penalty_last_n,
+            DEFAULT_DRY_PENALTY_LAST_N
+        );
+        assert_eq!(
+            engine.sampler.stop_tokens,
+            vec!["<|endoftext|>".to_owned(), "<|user|>".to_owned()]
+        );
+    }
+
+    #[test]
+    fn each_mode_gets_its_own_temperature_and_an_unknown_mode_is_normal() {
+        // `resolve_model_temperature` (`agent.py:7766`): normal and in-love stay
+        // cold, only the theatrical modes get headroom, and anything else is normal.
+        let engine = LmEngine::from_source(&src(&[]));
+        assert_eq!(engine.sampler.temperature_for("normal"), 0.1);
+        assert_eq!(engine.sampler.temperature_for("in-love"), 0.1);
+        assert_eq!(engine.sampler.temperature_for(" In-Love "), 0.1);
+        assert_eq!(engine.sampler.temperature_for("spooky"), 0.65);
+        assert_eq!(engine.sampler.temperature_for("shakespearean"), 0.5);
+        assert_eq!(engine.sampler.temperature_for(""), 0.1);
+        assert_eq!(engine.sampler.temperature_for("panto"), 0.1);
+    }
+
+    #[test]
+    fn a_configured_sampler_is_read_as_written_and_the_floors_hold() {
+        let engine = LmEngine::from_source(&src(&[
+            ("LM_ENGINE_NORMAL_TEMPERATURE", "0.3"),
+            ("LM_ENGINE_IN_LOVE_TEMPERATURE", "0.5"),
+            ("LM_ENGINE_SPOOKY_TEMPERATURE", "0.7"),
+            ("LM_ENGINE_SHAKESPEAREAN_TEMPERATURE", "0.4"),
+            ("LM_ENGINE_REPEAT_PENALTY", "1.2"),
+            ("LM_ENGINE_REPEAT_LAST_N", "1024"),
+            ("LM_ENGINE_PRESENCE_PENALTY", "0.1"),
+            ("LM_ENGINE_FREQUENCY_PENALTY", "0.2"),
+            ("LM_ENGINE_DRY_MULTIPLIER", "1.1"),
+            ("LM_ENGINE_DRY_BASE", "1.5"),
+            ("LM_ENGINE_DRY_ALLOWED_LENGTH", "3"),
+            ("LM_ENGINE_DRY_PENALTY_LAST_N", "2048"),
+        ]));
+        assert_eq!(engine.sampler.temperature_for("normal"), 0.3);
+        assert_eq!(engine.sampler.temperature_for("in-love"), 0.5);
+        assert_eq!(engine.sampler.temperature_for("spooky"), 0.7);
+        assert_eq!(engine.sampler.temperature_for("shakespearean"), 0.4);
+        assert_eq!(engine.sampler.repeat_penalty, 1.2);
+        assert_eq!(engine.sampler.repeat_last_n, 1024);
+        assert_eq!(engine.sampler.presence_penalty, 0.1);
+        assert_eq!(engine.sampler.frequency_penalty, 0.2);
+        assert_eq!(engine.sampler.dry_multiplier, 1.1);
+        assert_eq!(engine.sampler.dry_base, 1.5);
+        assert_eq!(engine.sampler.dry_allowed_length, 3);
+        assert_eq!(engine.sampler.dry_penalty_last_n, 2048);
+
+        // `max(0.01, …)`, `max(0.0, …)`, `max(1.0, …)`: a value that would switch
+        // the loop-breaker off is raised to the floor instead.
+        let floored = LmEngine::from_source(&src(&[
+            ("LM_ENGINE_REPEAT_PENALTY", "0"),
+            ("LM_ENGINE_DRY_MULTIPLIER", "-1"),
+            ("LM_ENGINE_DRY_BASE", "0.2"),
+        ]))
+        .sampler;
+        assert_eq!(floored.repeat_penalty, MIN_REPEAT_PENALTY);
+        assert_eq!(floored.dry_multiplier, MIN_DRY_MULTIPLIER);
+        assert_eq!(floored.dry_base, MIN_DRY_BASE);
+    }
+
+    #[test]
+    fn configured_stop_tokens_come_first_deduplicate_and_are_capped() {
+        // `merge_stop_tokens` (`agent.py:436`): configured first, then defaults,
+        // blanks dropped, no token twice, at most four strings on the wire.
+        assert_eq!(
+            LmEngine::from_source(&src(&[("LM_ENGINE_STOP_TOKENS", " </s> , , <|user|>")]))
+                .sampler
+                .stop_tokens,
+            vec![
+                "</s>".to_owned(),
+                "<|user|>".to_owned(),
+                "<|endoftext|>".to_owned()
+            ]
+        );
+
+        let five = LmEngine::from_source(&src(&[("LM_ENGINE_STOP_TOKENS", "a,b,c,d,e")]))
+            .sampler
+            .stop_tokens;
+        assert_eq!(five, vec!["a", "b", "c", "d"], "a fifth string is a 400");
+        assert_eq!(five.len(), MAX_STOP_TOKENS);
     }
 }
