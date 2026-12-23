@@ -1,11 +1,14 @@
 //! `POST /api/speak` — the selected character's server voice.
 //!
-//! This is the first working speech path: choose the voice the browser named,
-//! apply the delivery/tone tuning and the character's baseline pitch, and
-//! synthesise it with Microsoft Edge, reading bracketed runs the way the
-//! speech path does — scene text dropped, round-bracket asides a quarter
-//! faster than the dialogue around them. The durable audio cache and Windows
-//! SAPI arrive with their planned slices.
+//! The working speech path: choose the voice the browser named, apply the
+//! delivery/tone tuning and the character's baseline pitch, pick the narrator
+//! voice scene prose is read in — the UK voice of the character's own sex for
+//! an English reply — and synthesise it with Microsoft Edge, reading bracketed
+//! runs the way the speech path does: scene prose in brackets narrated half
+//! again as fast, eight tenths as loud and in that narrator voice,
+//! round-bracket asides and dialogue in the character's own voice, and every
+//! pause cut to the length the speech-pause rules set. The durable audio cache
+//! and Windows SAPI arrive with their planned slices.
 
 use axum::body::Body;
 use axum::extract::{Request, State};
@@ -39,6 +42,10 @@ pub async fn speak(state: State<AppState>, id: RequestId, request: Request) -> R
         state.config.tts.default_rate,
     );
     let (rate, pitch, volume) = with_character_baseline(settings, &profile);
+    // The profile writes the character's sex as a word: "male", "female",
+    // "unknown" or an empty string.
+    let narrator =
+        shed_tts::narrator_voice(&preferred_language, &text_or_empty(profile.get("sex")));
 
     let selected = shed_tts::choose_tts_voice(
         &state.config.tts.provider,
@@ -66,6 +73,7 @@ pub async fn speak(state: State<AppState>, id: RequestId, request: Request) -> R
     match shed_tts::synthesize_edge_spoken(
         &text,
         &voice,
+        narrator,
         rate,
         pitch,
         volume,

@@ -7,7 +7,10 @@
 //! speaks round-bracket asides at the dialogue's own rate; this clone speaks
 //! square-bracket scene-setting prose in the narrator's voice, faster and
 //! quieter, and round brackets stay verbal asides in the speaker's own voice
-//! (`docs/PARITY.md`).
+//! (`docs/PARITY.md`). Braces carry scene-setting prose too, for the places a
+//! reply wraps it that way; a brace run holding one marker word is a tone tag
+//! (`{excited}`, `{/excited}`), which the stream splitter owns, so it stays in
+//! the dialogue text for its own stripper to remove.
 //!
 //! `spoken_text_from_segments` (`utils/text.py:532`) is not carried: it joins
 //! every spoken segment into one string because the source speaks them all at
@@ -22,8 +25,9 @@
 pub enum SegmentKind {
     /// Ordinary dialogue text.
     Main,
-    /// The content of `[square brackets]`, scene-setting prose: spoken in the
-    /// narrator's voice, faster and quieter than the dialogue.
+    /// The content of `[square brackets]` or `{curly braces}`, scene-setting
+    /// prose: spoken in the narrator's voice, faster and quieter than the
+    /// dialogue.
     Narration,
     /// The content of `(round brackets)`, a verbal aside: spoken in the
     /// speaker's own voice, as part of the dialogue.
@@ -56,9 +60,55 @@ impl Segment {
 fn opener(ch: char) -> Option<(char, SegmentKind)> {
     match ch {
         '[' => Some((']', SegmentKind::Narration)),
+        '{' => Some(('}', SegmentKind::Narration)),
         '(' => Some((')', SegmentKind::Aside)),
         _ => None,
     }
+}
+
+/// Where the tone tag that starts at `index` ends, if one does.
+///
+/// A tone tag is one marker word in braces: `{excited}`, `{/excited}`. That
+/// shape is the stream splitter's markup and is stripped before speech, not
+/// this reader's scene prose, so it stays whole in the dialogue text. Scene
+/// prose carries words of its own, so only a one-word body counts as a tag.
+fn tone_tag_end(source: &[char], index: usize) -> Option<usize> {
+    if source.get(index) != Some(&'{') {
+        return None;
+    }
+    let end = source[index + 1..].iter().position(|ch| *ch == '}')? + index + 1;
+    let body: String = source[index + 1..end].iter().collect();
+    let name = body.trim();
+    let name = name.strip_prefix('/').unwrap_or(name).trim();
+    is_tone_name(name).then_some(end + 1)
+}
+
+/// A marker word: a letter followed by letters, digits, `_` or `-`, the
+/// `[A-Za-z][A-Za-z0-9_-]*` of the tone-tag pattern in `static/app-helpers.js`
+/// and `_MARKUP_TOKEN_PATTERN` in `utils/text.py`.
+fn is_tone_name(word: &str) -> bool {
+    let mut chars = word.chars();
+    chars
+        .next()
+        .is_some_and(|first| first.is_ascii_alphabetic())
+        && chars.all(|ch| ch.is_ascii_alphanumeric() || ch == '_' || ch == '-')
+}
+
+/// Where the dialogue run that starts at `index` ends: at the first bracket
+/// that opens or closes a wrapper, with any tone tag stepped over whole so its
+/// braces do not end the run.
+fn main_run_end(source: &[char], mut index: usize) -> usize {
+    while index < source.len() {
+        if let Some(end) = tone_tag_end(source, index) {
+            index = end;
+            continue;
+        }
+        if is_bracket_char(source[index]) || opener(source[index]).is_some() {
+            break;
+        }
+        index += 1;
+    }
+    index
 }
 
 /// `utils/text.py:393`'s `_BRACKET_CHARACTERS`: every character that may open
@@ -79,6 +129,9 @@ fn is_bracket_char(ch: char) -> bool {
 /// Punctuation is kept with the surrounding text to avoid fragmentation;
 /// [`merge_main_segments_with_punctuation`] is what puts a stray mark back
 /// with the words it belongs to.
+///
+/// A brace run holding one marker word is a tone tag, not narration: it stays
+/// in the dialogue run it sits in, whole.
 #[must_use]
 pub fn segment_text_by_brackets(text: &str) -> Vec<Segment> {
     let source: Vec<char> = text.chars().collect();
@@ -86,7 +139,7 @@ pub fn segment_text_by_brackets(text: &str) -> Vec<Segment> {
     let mut index = 0;
     while index < source.len() {
         match opener(source[index]) {
-            Some((closer, kind)) => {
+            Some((closer, kind)) if tone_tag_end(&source, index).is_none() => {
                 let end = source[index + 1..]
                     .iter()
                     .position(|ch| *ch == closer)
@@ -99,11 +152,9 @@ pub fn segment_text_by_brackets(text: &str) -> Vec<Segment> {
                 segments.push(Segment::new(kind, chars_to_string(&source[index + 1..end])));
                 index = end + 1;
             }
-            None => {
+            _ => {
                 let start = index;
-                while index < source.len() && !is_bracket_char(source[index]) {
-                    index += 1;
-                }
+                index = main_run_end(&source, index);
                 if start < index {
                     segments.push(Segment::main(chars_to_string(&source[start..index])));
                 } else {
@@ -271,6 +322,54 @@ mod tests {
         assert_eq!(
             kinds(&segment_text_by_brackets("{excited}Hi{/excited}")),
             [(SegmentKind::Main, "{excited}Hi{/excited}")]
+        );
+        // A tag beside words and beside scene prose holds neither of them.
+        assert_eq!(
+            kinds(&segment_text_by_brackets(
+                "{excited}Hi there{/excited}{the room was cold}"
+            )),
+            [
+                (SegmentKind::Main, "{excited}Hi there{/excited}"),
+                (SegmentKind::Narration, "the room was cold"),
+            ]
+        );
+        // The spaced tag a model writes is the same tag.
+        assert_eq!(
+            kinds(&segment_text_by_brackets("{ excited }Hi")),
+            [(SegmentKind::Main, "{ excited }Hi")]
+        );
+    }
+
+    #[test]
+    fn brace_scene_prose_is_narration_like_square_brackets() {
+        assert_eq!(
+            kinds(&segment_text_by_brackets(
+                "He said {the room was cold} and left."
+            )),
+            [
+                (SegmentKind::Main, "He said "),
+                (SegmentKind::Narration, "the room was cold"),
+                (SegmentKind::Main, " and left."),
+            ]
+        );
+    }
+
+    #[test]
+    fn an_unclosed_brace_wraps_nothing_and_a_stray_one_is_text() {
+        // A brace no closer follows wraps no words, so the words stand as
+        // dialogue -- the same rule the other openers follow. A stray closer
+        // stays in the text: braces are also tone markup, and the stripper,
+        // not this reader, removes the tag it belonged to.
+        assert_eq!(
+            kinds(&segment_text_by_brackets("He said {and then stopped.")),
+            [
+                (SegmentKind::Main, "He said "),
+                (SegmentKind::Main, "and then stopped."),
+            ]
+        );
+        assert_eq!(
+            kinds(&segment_text_by_brackets("text} more")),
+            [(SegmentKind::Main, "text} more")]
         );
     }
 

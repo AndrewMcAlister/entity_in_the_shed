@@ -21,28 +21,54 @@ const TONES: [(&str, f64, f64, f64); 7] = [
     ("soothing", 0.9, -8.0, 0.8),
 ];
 
-/// The rate square-bracket narration is read at, relative to the dialogue
-/// around it: scene-setting prose in `[brackets]` is read a quarter faster
-/// than normal speech.
-pub const NARRATION_RATE_MULTIPLIER: f64 = 1.25;
+/// The rate scene-setting prose is read at, relative to the dialogue around
+/// it: half again as fast as normal speech.
+pub const NARRATION_RATE_MULTIPLIER: f64 = 1.5;
 
-/// The volume square-bracket narration is read at, relative to the dialogue
-/// around it: scene-setting prose in `[brackets]` is at least 30% quieter
-/// than normal speech.
-pub const NARRATION_VOLUME_MULTIPLIER: f64 = 0.7;
+/// The volume scene-setting prose is read at, relative to the dialogue around
+/// it: eight tenths of the speech around it.
+pub const NARRATION_VOLUME_MULTIPLIER: f64 = 0.8;
 
-/// The voice scene-setting prose is read in: a different female voice from
-/// the character's, a plain English one without a strong accent. The user
-/// chose it; the dialogue around the aside keeps the selected voice.
+/// The voice scene-setting prose is read in when no more particular one
+/// applies: a plain English female voice. A character whose sex the profile
+/// leaves open, and any reply that is not English, keep it.
 pub const NARRATOR_VOICE: &str = "en-GB-LibbyNeural";
+
+/// The narrator voice for an English reply from a female character: a UK
+/// female voice.
+pub const NARRATOR_VOICE_FEMALE: &str = "en-GB-SoniaNeural";
+
+/// The narrator voice for an English reply from a male character: a UK male
+/// voice.
+pub const NARRATOR_VOICE_MALE: &str = "en-GB-ThomasNeural";
+
+/// The voice scene-setting prose is read in.
+///
+/// An English reply is narrated by the UK voice of the character's own sex —
+/// [`NARRATOR_VOICE_FEMALE`] for a female character, [`NARRATOR_VOICE_MALE`]
+/// for a male one. Any other language, and a character whose sex the profile
+/// does not state, keeps [`NARRATOR_VOICE`]. `sex` is the profile's `sex`
+/// field as text — `"male"`, `"female"`, `"unknown"` or empty — passed as a
+/// word rather than a type because the layer map keeps this crate clear of the
+/// character crate.
+#[must_use]
+pub fn narrator_voice(preferred_language: &str, sex: &str) -> &'static str {
+    let language = shed_text::normalize_locale(preferred_language);
+    let english = language == "en" || language.starts_with("en-");
+    match (english, sex.trim().to_lowercase().as_str()) {
+        (true, "female") => NARRATOR_VOICE_FEMALE,
+        (true, "male") => NARRATOR_VOICE_MALE,
+        _ => NARRATOR_VOICE,
+    }
+}
 
 /// One synthesis request's worth of text, and the delivery it is read at.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SpokenSegment {
     /// The text to speak, without its wrapper brackets.
     pub text: String,
-    /// The voice this segment is read in: the selected one for dialogue,
-    /// [`NARRATOR_VOICE`] for scene-setting prose.
+    /// The voice this segment is read in: the selected one for dialogue, the
+    /// narrator voice for scene-setting prose.
     pub voice: String,
     /// The rate multiplier this segment is read at.
     pub rate: f64,
@@ -54,16 +80,21 @@ pub struct SpokenSegment {
 
 /// The text a reply actually says, as the requests that say it.
 ///
-/// Square-bracket narration is read at [`NARRATION_RATE_MULTIPLIER`] the rate
-/// and [`NARRATION_VOLUME_MULTIPLIER`] the volume of the dialogue around it,
-/// in [`NARRATOR_VOICE`] rather than the selected voice; round-bracket verbal
-/// asides and plain dialogue are spoken in the selected voice at the
-/// request's own delivery. Whitespace-only runs are skipped: a provider asked
-/// for nothing returns nothing.
+/// Bracketed narration is read at [`NARRATION_RATE_MULTIPLIER`] the rate and
+/// [`NARRATION_VOLUME_MULTIPLIER`] the volume of the dialogue around it, in
+/// `narrator` rather than the selected voice; round-bracket verbal asides and
+/// plain dialogue are spoken in the selected voice at the request's own
+/// delivery. Whitespace-only runs are skipped: a provider asked for nothing
+/// returns nothing.
+///
+/// `narrator` is the voice [`narrator_voice`] picked for this reply, passed in
+/// because only the speech route knows the character's sex and the browser's
+/// language.
 #[must_use]
 pub fn spoken_segments(
     text: &str,
     voice: &str,
+    narrator: &str,
     rate: f64,
     pitch: f64,
     volume: Option<f64>,
@@ -78,18 +109,13 @@ pub fn spoken_segments(
                 return None;
             }
             let narrated = segment.kind == shed_text::SegmentKind::Narration;
-            let rate = if narrated {
-                clamp(rate * NARRATION_RATE_MULTIPLIER, 0.6, 1.4, rate)
-            } else {
-                rate
-            };
+            let rate = if narrated { narration_rate(rate) } else { rate };
             let volume = if narrated {
-                let base = volume.unwrap_or(1.0);
-                Some(clamp(base * NARRATION_VOLUME_MULTIPLIER, 0.2, 1.0, base))
+                Some(narration_volume(volume))
             } else {
                 volume
             };
-            let segment_voice = if narrated { NARRATOR_VOICE } else { voice };
+            let segment_voice = if narrated { narrator } else { voice };
             Some(SpokenSegment {
                 text: text.to_owned(),
                 voice: segment_voice.to_owned(),
@@ -99,6 +125,33 @@ pub fn spoken_segments(
             })
         })
         .collect()
+}
+
+/// The narration rate: the request's own rate, half again as fast.
+///
+/// The provider window (`agent.py:3756`) bounds the rate a request asks for,
+/// not the delivery the clone chooses for its narration, so 1.5× stands even
+/// where the dialogue is already at the window's top. A rate that is not a
+/// number would poison every segment, so it is left as asked.
+fn narration_rate(rate: f64) -> f64 {
+    let value = rate * NARRATION_RATE_MULTIPLIER;
+    if value.is_finite() {
+        value
+    } else {
+        rate
+    }
+}
+
+/// The narration volume: eight tenths of the request's own volume, the
+/// provider's loudest when the request sets none.
+fn narration_volume(volume: Option<f64>) -> f64 {
+    let base = volume.unwrap_or(1.0);
+    let value = base * NARRATION_VOLUME_MULTIPLIER;
+    if value.is_finite() {
+        value
+    } else {
+        base
+    }
 }
 
 #[must_use]
@@ -163,11 +216,19 @@ mod tests {
 
     const TEST_VOICE: &str = "en-US-AriaNeural";
 
+    fn find<'a>(segments: &'a [SpokenSegment], text: &str) -> &'a SpokenSegment {
+        segments
+            .iter()
+            .find(|segment| segment.text == text)
+            .unwrap_or_else(|| panic!("no segment {text}"))
+    }
+
     #[test]
-    fn narration_is_read_a_quarter_faster_and_thirty_percent_quieter() {
+    fn narration_is_read_half_again_as_fast_and_eight_tenths_as_loud() {
         let segments = spoken_segments(
             "Hello [leans back with a knowing smile] there.",
             TEST_VOICE,
+            NARRATOR_VOICE_FEMALE,
             1.0,
             72.0,
             None,
@@ -184,10 +245,10 @@ mod tests {
                 },
                 SpokenSegment {
                     text: "leans back with a knowing smile".to_owned(),
-                    voice: NARRATOR_VOICE.to_owned(),
-                    rate: 1.25,
+                    voice: NARRATOR_VOICE_FEMALE.to_owned(),
+                    rate: 1.5,
                     pitch: 72.0,
-                    volume: Some(0.7),
+                    volume: Some(0.8),
                 },
                 SpokenSegment {
                     text: "there.".to_owned(),
@@ -201,22 +262,58 @@ mod tests {
     }
 
     #[test]
+    fn brace_scene_prose_is_narrated_the_way_square_brackets_are() {
+        let segments = spoken_segments(
+            "Hello {the room was cold} there.",
+            TEST_VOICE,
+            NARRATOR_VOICE_MALE,
+            1.0,
+            72.0,
+            None,
+        );
+        assert_eq!(segments.len(), 3);
+        let narration = find(&segments, "the room was cold");
+        assert_eq!(narration.voice, NARRATOR_VOICE_MALE);
+        assert_eq!(narration.rate, 1.5);
+        assert_eq!(narration.volume, Some(0.8));
+        assert_eq!(find(&segments, "Hello").voice, TEST_VOICE);
+    }
+
+    #[test]
+    fn a_tone_tag_in_braces_is_still_left_for_its_stripper() {
+        // One marker word in braces is control markup, not scene prose: it is
+        // never read as narration.
+        let segments = spoken_segments(
+            "{excited}Hi{/excited}",
+            TEST_VOICE,
+            NARRATOR_VOICE_FEMALE,
+            1.0,
+            72.0,
+            None,
+        );
+        assert_eq!(segments.len(), 1);
+        assert_eq!(segments[0].voice, TEST_VOICE);
+        assert_eq!(segments[0].rate, 1.0);
+        assert_eq!(segments[0].volume, None);
+    }
+
+    #[test]
     fn the_narration_is_read_in_the_narrator_voice_and_the_rest_in_the_selected_one() {
-        // The user's rule: scene-setting prose in [brackets] is a different
-        // female voice, a plain English one; a round bracket is a verbal aside
-        // and stays in the character's own voice.
+        // The user's rule: scene-setting prose in brackets is read in the
+        // narrator voice; a round bracket is a verbal aside and stays in the
+        // character's own voice.
         let segments = spoken_segments(
             "Hello [narration] (aside) there.",
             TEST_VOICE,
+            NARRATOR_VOICE_FEMALE,
             1.0,
             72.0,
             None,
         );
         assert_eq!(segments[0].voice, TEST_VOICE);
-        assert_eq!(segments[1].voice, NARRATOR_VOICE);
+        assert_eq!(segments[1].voice, NARRATOR_VOICE_FEMALE);
         assert_eq!(segments[2].voice, TEST_VOICE);
         assert_eq!(segments[3].voice, TEST_VOICE);
-        assert_eq!(NARRATOR_VOICE, "en-GB-LibbyNeural");
         // The verbal aside keeps the request's own delivery.
         assert_eq!(segments[2].rate, 1.0);
         assert_eq!(segments[2].volume, None);
@@ -225,14 +322,17 @@ mod tests {
     #[test]
     fn the_narration_volume_lays_on_top_of_the_requests_own() {
         // A tone that already softened the reply (alluring's 0.8) softens the
-        // narration again: 0.8 * 0.7 = 0.56.
-        let segments =
-            spoken_segments("Hello [narration] there.", TEST_VOICE, 1.0, 72.0, Some(0.8));
-        let narration = segments
-            .iter()
-            .find(|segment| segment.text == "narration")
-            .map_or(f64::NAN, |segment| segment.volume.unwrap_or(f64::NAN));
-        assert!((narration - 0.56).abs() < 1e-9);
+        // narration again: 0.8 * 0.8 = 0.64.
+        let segments = spoken_segments(
+            "Hello [narration] there.",
+            TEST_VOICE,
+            NARRATOR_VOICE_FEMALE,
+            1.0,
+            72.0,
+            Some(0.8),
+        );
+        let narration = find(&segments, "narration").volume.unwrap_or(f64::NAN);
+        assert!((narration - 0.64).abs() < 1e-9);
         // The dialogue around it keeps the request's own volume.
         let main = &segments[0];
         assert_eq!(main.volume, Some(0.8));
@@ -240,7 +340,14 @@ mod tests {
 
     #[test]
     fn the_narration_keeps_its_punctuation() {
-        let segments = spoken_segments("He was born [in London].", TEST_VOICE, 1.0, 72.0, None);
+        let segments = spoken_segments(
+            "He was born [in London].",
+            TEST_VOICE,
+            NARRATOR_VOICE_FEMALE,
+            1.0,
+            72.0,
+            None,
+        );
         assert_eq!(
             segments,
             [
@@ -253,30 +360,76 @@ mod tests {
                 },
                 SpokenSegment {
                     text: "in London.".to_owned(),
-                    voice: NARRATOR_VOICE.to_owned(),
-                    rate: 1.25,
+                    voice: NARRATOR_VOICE_FEMALE.to_owned(),
+                    rate: 1.5,
                     pitch: 72.0,
-                    volume: Some(0.7),
+                    volume: Some(0.8),
                 },
             ]
         );
     }
 
     #[test]
-    fn the_narration_rate_stays_inside_the_request_rate_window() {
-        // A request already at the window's top cannot push narration past it.
-        let segments = spoken_segments("Hello [narration] there.", TEST_VOICE, 1.4, 72.0, None);
-        let narration = segments
-            .iter()
-            .find(|segment| segment.text == "narration")
-            .map_or(f64::NAN, |segment| segment.rate);
-        assert!((narration - 1.4).abs() < f64::EPSILON);
+    fn the_narration_rate_is_not_held_to_the_request_rate_window() {
+        // The provider window bounds the rate a request asks for; the
+        // narration's 1.5x is the clone's own delivery, so a request already
+        // at the top of the window still narrates at half again its rate --
+        // and the dialogue keeps the rate the request asked for.
+        let segments = spoken_segments(
+            "Hello [narration] there.",
+            TEST_VOICE,
+            NARRATOR_VOICE_FEMALE,
+            1.4,
+            72.0,
+            None,
+        );
+        let narration = find(&segments, "narration");
+        assert!((narration.rate - 2.1).abs() < 1e-9);
+        assert_eq!(find(&segments, "Hello").rate, 1.4);
     }
 
     #[test]
     fn whitespace_only_runs_are_not_requested() {
-        let segments = spoken_segments("() Hello ()", TEST_VOICE, 1.0, 72.0, None);
+        let segments = spoken_segments(
+            "() Hello ()",
+            TEST_VOICE,
+            NARRATOR_VOICE_FEMALE,
+            1.0,
+            72.0,
+            None,
+        );
         assert_eq!(segments.len(), 1);
         assert_eq!(segments[0].text, "Hello");
+    }
+
+    #[test]
+    fn an_english_reply_is_narrated_by_a_uk_voice_of_the_characters_sex() {
+        assert_eq!(narrator_voice("en-GB", "female"), NARRATOR_VOICE_FEMALE);
+        assert_eq!(narrator_voice("en-GB", "male"), NARRATOR_VOICE_MALE);
+        // Any English locale, however the browser spelled it.
+        assert_eq!(narrator_voice("en-US", "female"), NARRATOR_VOICE_FEMALE);
+        assert_eq!(narrator_voice("EN_gb", " Male "), NARRATOR_VOICE_MALE);
+        assert_eq!(narrator_voice("en", "female"), NARRATOR_VOICE_FEMALE);
+        assert_eq!(NARRATOR_VOICE_FEMALE, "en-GB-SoniaNeural");
+        assert_eq!(NARRATOR_VOICE_MALE, "en-GB-ThomasNeural");
+    }
+
+    #[test]
+    fn a_character_whose_sex_is_left_open_keeps_the_plain_narrator() {
+        // `Sex::Unstated` reads as an empty string and `Sex::Unknown` as
+        // "unknown"; neither picks a sexed voice.
+        assert_eq!(narrator_voice("en-GB", ""), NARRATOR_VOICE);
+        assert_eq!(narrator_voice("en-GB", "unknown"), NARRATOR_VOICE);
+        assert_eq!(narrator_voice("en-GB", "unstated"), NARRATOR_VOICE);
+        assert_eq!(NARRATOR_VOICE, "en-GB-LibbyNeural");
+    }
+
+    #[test]
+    fn a_reply_in_another_language_keeps_the_plain_narrator() {
+        // A UK voice reading French prose would read it as English; the plain
+        // narrator is the one the user already accepted for those replies.
+        assert_eq!(narrator_voice("fr-FR", "female"), NARRATOR_VOICE);
+        assert_eq!(narrator_voice("pt-BR", "male"), NARRATOR_VOICE);
+        assert_eq!(narrator_voice("", "female"), NARRATOR_VOICE);
     }
 }

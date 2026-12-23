@@ -15,6 +15,7 @@
 mod catalog;
 mod edge;
 mod settings;
+mod speech_pauses;
 
 pub use catalog::{
     choose_tts_voice, coerce_f64, coerce_voice_depth, list_available_voices, normalize_voice_depth,
@@ -23,6 +24,14 @@ pub use catalog::{
 };
 pub use edge::{synthesize_edge, synthesize_edge_spoken, token, EdgeSynthesisError};
 pub use settings::{
-    edge_pitch_string, edge_rate_string, edge_volume_string, spoken_segments, tts_settings,
-    SpokenSegment, NARRATION_RATE_MULTIPLIER, NARRATION_VOLUME_MULTIPLIER, NARRATOR_VOICE,
+    edge_pitch_string, edge_rate_string, edge_volume_string, narrator_voice, spoken_segments,
+    tts_settings, SpokenSegment, NARRATION_RATE_MULTIPLIER, NARRATION_VOLUME_MULTIPLIER,
+    NARRATOR_VOICE, NARRATOR_VOICE_FEMALE, NARRATOR_VOICE_MALE,
+};
+pub use speech_pauses::{
+    cut_mp3_frames, punctuation_pause_windows, read_mp3_frames, speech_pause_cuts,
+    trim_edge_pauses, Mp3Frame, PauseKind, PauseWindow, WordTiming, CLIP_LEAD_SILENCE_SECONDS,
+    CLIP_TAIL_SILENCE_SECONDS, COMMA_PAUSE_FACTOR, COMMA_PAUSE_MINIMUM_SECONDS,
+    FULL_STOP_PAUSE_SECONDS, INTERNAL_PAUSE_MINIMUM_SECONDS, LEAD_TRIM_MINIMUM_SECONDS,
+    TAIL_TRIM_MINIMUM_SECONDS,
 };

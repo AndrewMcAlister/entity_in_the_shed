@@ -132,7 +132,7 @@
     { "path": "prompts/prompt_spooky.md", "bytes": 4015, "sha256": "4b7fa6e1f1504f7d0e3afdf2607fc0b7ecc0224d7b4ace618bcc90bb8e4c0963" },
     { "path": "prompts/refactoring_prompt.md", "bytes": 4543, "sha256": "24a6d74af552182ddf96a6ae0c5fc72309e0ba19fa6ccc4b58b235323187f2be" },
     { "path": "prompts/system_prompt.md", "bytes": 7598, "sha256": "82c78371324bdeeb7792038233b0cad4b317cc66ae92919bfb05124dbe9a01d9" },
-    { "path": "static/app-helpers.js", "bytes": 124291, "sha256": "7e5585ae30c48de747109061e1685c1906ccade313fd2103e1d8ad1b83e1a9dd" },
+    { "path": "static/app-helpers.js", "bytes": 125491, "sha256": "d63dc0daf35ac2837b69395686c29a125ca038f0b0979bb95c03271fd961d4d9" },
     { "path": "styles/app.css", "bytes": 12873, "sha256": "ef0062fb4097b957a14157dbe8711fe2a5223ed21c5b35f548a1ffa17f0d8073" },
     { "path": "styles/information_info_1565.webp", "bytes": 6126, "sha256": "ff430c0348167e74467be2a643fcd1ef750968758503c946903dd82a551aedbe" },
     { "path": "templates/index.html", "bytes": 201777, "sha256": "facbee57c2d5f37b182b6294230ccdb1cf57845b2e1b699c356a71928bfa3001" },

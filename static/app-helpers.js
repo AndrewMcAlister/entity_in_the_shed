@@ -1424,15 +1424,25 @@
   // server's streamer holds a tone region together; this file reads the tone
   // off the sentence that opens the tag and strips the tag out of every
   // sentence, so a boundary inside one is harmless and is what keeps a reply's
-  // per-sentence delivery.
+  // per-sentence delivery. Braces are counted apart from these pairs, in
+  // markupBalanced, so that a tone region still splits while brace scene
+  // prose -- which the server narrates, the way it reads "[ ... ]" -- is held
+  // whole.
   const SENTENCE_MARKUP_PAIRS = [['[', ']'], ['(', ')'], ['*', '*'], ['_', '_']];
   // What closes a wrapper: the set a terminator can be sitting inside.
   // "(as I said. Really.)" ends its sentence after the ")" and not after
   // "said.", and "It was *so good.* Then he left." keeps the asterisk that
   // closes the run the full stop is inside -- without it the sentence would be
   // left one asterisk short and hold the next sentence hostage. Derived from
-  // the pairs above so the two cannot drift apart.
-  const SENTENCE_CLOSING_MARKUP = [...new Set(SENTENCE_MARKUP_PAIRS.map(([, closing]) => closing))].join('');
+  // the pairs above so the two cannot drift apart, plus the closing brace: no
+  // pair above names it (braces are counted apart, see markupBalanced), and
+  // without it "{She steps closer. The lamp dims.} Hello there." would end at the
+  // brace's own full stop and carry the sentence after it into the narration.
+  // A tone tag never closes right after a terminator -- its "{" comes first --
+  // so the closer only ever belongs to brace scene prose.
+  const SENTENCE_CLOSING_MARKUP = [
+    ...new Set([...SENTENCE_MARKUP_PAIRS.map(([, closing]) => closing), '}']),
+  ].join('');
   // What ends a sentence.
   const SENTENCE_TERMINATORS = '.!?';
   // A piece holding nothing but terminators -- the "..." a reply sometimes
@@ -1626,6 +1636,16 @@
     // that decides whether a terminator is inside a wrapper, and it is the
     // server's own rule (SentenceSplitter._markup_balanced in agent.py) so that
     // both sides agree about where a sentence ends.
+    //
+    // Braces are counted apart from the pairs above, and only after the tone
+    // tags come out: a tone region spans sentences, so "{excited}Hi. How are
+    // you?" has to split and keep the reply's per-sentence delivery, while
+    // "{She steps closer. The lamp dims.}" is scene-setting prose the server
+    // narrates and is held whole the way "[ ... ]" is.
+    const toneFree = String(text || '').replace(TONE_TAG_PATTERN, '');
+    if (countCharacter(toneFree, '{') !== countCharacter(toneFree, '}')) {
+      return false;
+    }
     return SENTENCE_MARKUP_PAIRS.every(([opening, closing]) => {
       const opened = countCharacter(text, opening);
       if (opening === closing) {
