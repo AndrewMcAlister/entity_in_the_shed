@@ -26,7 +26,7 @@ pub enum SegmentKind {
     /// Ordinary dialogue text.
     Main,
     /// The content of `[square brackets]` or `{curly braces}`, scene-setting
-    /// prose: spoken in the narrator's voice, faster and quieter than the
+    /// prose: whispered in the narrator's voice, slower and quieter than the
     /// dialogue.
     Narration,
     /// The content of `(round brackets)`, a verbal aside: spoken in the

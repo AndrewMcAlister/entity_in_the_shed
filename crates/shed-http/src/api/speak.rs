@@ -4,11 +4,11 @@
 //! delivery/tone tuning and the character's baseline pitch, pick the narrator
 //! voice scene prose is read in — the UK voice of the character's own sex for
 //! an English reply — and synthesise it with Microsoft Edge, reading bracketed
-//! runs the way the speech path does: scene prose in brackets narrated half
-//! again as fast, eight tenths as loud and in that narrator voice,
-//! round-bracket asides and dialogue in the character's own voice, and every
-//! pause cut to the length the speech-pause rules set. The durable audio cache
-//! and Windows SAPI arrive with their planned slices.
+//! runs the way the speech path does: scene prose in brackets whispered the
+//! way the `whisper` tone whispers and in that narrator voice, round-bracket
+//! asides and dialogue in the character's own voice, and every pause cut to
+//! the length the speech-pause rules set. The durable audio cache and Windows
+//! SAPI arrive with their planned slices.
 
 use axum::body::Body;
 use axum::extract::{Request, State};

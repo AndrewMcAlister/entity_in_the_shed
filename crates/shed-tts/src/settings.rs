@@ -1,7 +1,8 @@
 //! Delivery-style and tone speech tuning, ported from `agent.py:610-667` and
 //! `utils/tts.py:14-55`. The `alluring` row keeps the numbers the user set
-//! for the clone rather than the source's; `docs/PARITY.md` records the
-//! divergence.
+//! for the clone rather than the source's, and bracketed narration is
+//! whispered the way the `whisper` tone whispers; `docs/PARITY.md` records
+//! both divergences.
 
 use crate::catalog::normalize_voice_depth;
 
@@ -11,9 +12,17 @@ const DELIVERY_RATES: [(&str, f64, f64); 3] = [
     ("shakespearean", 0.90, 72.0),
 ];
 
+/// The `whisper` tone's delivery: a little slower, a little lower, half the
+/// volume.
+///
+/// It is a named row because bracketed narration is read the way this tone
+/// reads ([`narration_delivery`]): the app has one definition of a whispered
+/// voice, so retuning the tone retunes the narration.
+const WHISPER_TONE: (&str, f64, f64, f64) = ("whisper", 0.85, -6.0, 0.5);
+
 const TONES: [(&str, f64, f64, f64); 7] = [
     ("alluring", 0.95, -47.0, 0.8),
-    ("whisper", 0.85, -6.0, 0.5),
+    WHISPER_TONE,
     ("cheerful", 1.08, 6.0, 1.0),
     ("somber", 0.85, -8.0, 0.9),
     ("excited", 1.15, 8.0, 1.0),
@@ -64,13 +73,12 @@ pub fn tone_settings() -> std::collections::BTreeMap<String, serde_json::Value> 
         .collect()
 }
 
-/// The rate scene-setting prose is read at, relative to the dialogue around
-/// it: half again as fast as normal speech.
-pub const NARRATION_RATE_MULTIPLIER: f64 = 1.5;
-
-/// The volume scene-setting prose is read at, relative to the dialogue around
-/// it: eight tenths of the speech around it.
-pub const NARRATION_VOLUME_MULTIPLIER: f64 = 0.8;
+/// The tone scene-setting prose is read in: the `whisper` row of [`TONES`].
+///
+/// Bracketed narration is whispered — [`WHISPER_TONE`]'s rate and volume laid
+/// on the request's own, its pitch drop added to the request's — in the
+/// narrator voice rather than the selected one.
+pub const NARRATION_TONE: &str = WHISPER_TONE.0;
 
 /// The voice scene-setting prose is read in when no more particular one
 /// applies: a plain English female voice. A character whose sex the profile
@@ -123,12 +131,12 @@ pub struct SpokenSegment {
 
 /// The text a reply actually says, as the requests that say it.
 ///
-/// Bracketed narration is read at [`NARRATION_RATE_MULTIPLIER`] the rate and
-/// [`NARRATION_VOLUME_MULTIPLIER`] the volume of the dialogue around it, in
-/// `narrator` rather than the selected voice; round-bracket verbal asides and
-/// plain dialogue are spoken in the selected voice at the request's own
-/// delivery. Whitespace-only runs are skipped: a provider asked for nothing
-/// returns nothing.
+/// Bracketed narration is whispered the way [`NARRATION_TONE`] whispers — the
+/// delivery [`narration_delivery`] lays on the request's own — in `narrator`
+/// rather than the selected voice; round-bracket verbal asides and plain
+/// dialogue are spoken in the selected voice at the request's own delivery.
+/// Whitespace-only runs are skipped: a provider asked for nothing returns
+/// nothing.
 ///
 /// `narrator` is the voice [`narrator_voice`] picked for this reply, passed in
 /// because only the speech route knows the character's sex and the browser's
@@ -152,11 +160,10 @@ pub fn spoken_segments(
                 return None;
             }
             let narrated = segment.kind == shed_text::SegmentKind::Narration;
-            let rate = if narrated { narration_rate(rate) } else { rate };
-            let volume = if narrated {
-                Some(narration_volume(volume))
+            let (rate, pitch, volume) = if narrated {
+                narration_delivery(rate, pitch, volume)
             } else {
-                volume
+                (rate, pitch, volume)
             };
             let segment_voice = if narrated { narrator } else { voice };
             Some(SpokenSegment {
@@ -170,30 +177,33 @@ pub fn spoken_segments(
         .collect()
 }
 
-/// The narration rate: the request's own rate, half again as fast.
+/// The delivery bracketed narration is read at: the whisper tone laid on top
+/// of the request's own.
+///
+/// [`WHISPER_TONE`]'s rate and volume multiply the request's rate and volume —
+/// the request's volume is the provider's loudest when it set none — and its
+/// pitch drop is added to the request's pitch inside the voice-depth window.
 ///
 /// The provider window (`agent.py:3756`) bounds the rate a request asks for,
-/// not the delivery the clone chooses for its narration, so 1.5× stands even
-/// where the dialogue is already at the window's top. A rate that is not a
-/// number would poison every segment, so it is left as asked.
-fn narration_rate(rate: f64) -> f64 {
-    let value = rate * NARRATION_RATE_MULTIPLIER;
-    if value.is_finite() {
-        value
-    } else {
-        rate
-    }
+/// not the delivery the clone chooses for its narration, so the narration's
+/// rate is not clamped to it. A value that is not a number would poison every
+/// segment, so it is left as asked.
+fn narration_delivery(rate: f64, pitch: f64, volume: Option<f64>) -> (f64, f64, Option<f64>) {
+    let (_, rate_multiplier, pitch_delta, tone_volume) = WHISPER_TONE;
+    let base_volume = volume.unwrap_or(1.0);
+    (
+        finite_or(rate * rate_multiplier, rate),
+        normalize_voice_depth(Some(pitch + pitch_delta), 72.0),
+        Some(finite_or(base_volume * tone_volume, base_volume)),
+    )
 }
 
-/// The narration volume: eight tenths of the request's own volume, the
-/// provider's loudest when the request sets none.
-fn narration_volume(volume: Option<f64>) -> f64 {
-    let base = volume.unwrap_or(1.0);
-    let value = base * NARRATION_VOLUME_MULTIPLIER;
+/// `value` when it is a number, `fallback` when it is not.
+fn finite_or(value: f64, fallback: f64) -> f64 {
     if value.is_finite() {
         value
     } else {
-        base
+        fallback
     }
 }
 
@@ -267,7 +277,10 @@ mod tests {
     }
 
     #[test]
-    fn narration_is_read_half_again_as_fast_and_eight_tenths_as_loud() {
+    fn narration_is_whispered_the_way_the_whisper_tone_whispers() {
+        // The user's rule: prose in [brackets] is whispered -- the whisper
+        // tone's own delivery (0.85x rate, 6 Hz down, 0.5x volume) laid on the
+        // request's -- in the narrator voice.
         let segments = spoken_segments(
             "Hello [leans back with a knowing smile] there.",
             TEST_VOICE,
@@ -289,9 +302,9 @@ mod tests {
                 SpokenSegment {
                     text: "leans back with a knowing smile".to_owned(),
                     voice: NARRATOR_VOICE_FEMALE.to_owned(),
-                    rate: 1.5,
-                    pitch: 72.0,
-                    volume: Some(0.8),
+                    rate: 0.85,
+                    pitch: 66.0,
+                    volume: Some(0.5),
                 },
                 SpokenSegment {
                     text: "there.".to_owned(),
@@ -317,8 +330,9 @@ mod tests {
         assert_eq!(segments.len(), 3);
         let narration = find(&segments, "the room was cold");
         assert_eq!(narration.voice, NARRATOR_VOICE_MALE);
-        assert_eq!(narration.rate, 1.5);
-        assert_eq!(narration.volume, Some(0.8));
+        assert_eq!(narration.rate, 0.85);
+        assert_eq!(narration.pitch, 66.0);
+        assert_eq!(narration.volume, Some(0.5));
         assert_eq!(find(&segments, "Hello").voice, TEST_VOICE);
     }
 
@@ -364,8 +378,8 @@ mod tests {
 
     #[test]
     fn the_narration_volume_lays_on_top_of_the_requests_own() {
-        // A tone that already softened the reply (alluring's 0.8) softens the
-        // narration again: 0.8 * 0.8 = 0.64.
+        // A tone that already softened the reply (alluring's 0.8) is halved
+        // again for the whisper: 0.8 * 0.5 = 0.4.
         let segments = spoken_segments(
             "Hello [narration] there.",
             TEST_VOICE,
@@ -375,7 +389,7 @@ mod tests {
             Some(0.8),
         );
         let narration = find(&segments, "narration").volume.unwrap_or(f64::NAN);
-        assert!((narration - 0.64).abs() < 1e-9);
+        assert!((narration - 0.4).abs() < 1e-9);
         // The dialogue around it keeps the request's own volume.
         let main = &segments[0];
         assert_eq!(main.volume, Some(0.8));
@@ -404,9 +418,9 @@ mod tests {
                 SpokenSegment {
                     text: "in London.".to_owned(),
                     voice: NARRATOR_VOICE_FEMALE.to_owned(),
-                    rate: 1.5,
-                    pitch: 72.0,
-                    volume: Some(0.8),
+                    rate: 0.85,
+                    pitch: 66.0,
+                    volume: Some(0.5),
                 },
             ]
         );
@@ -415,9 +429,9 @@ mod tests {
     #[test]
     fn the_narration_rate_is_not_held_to_the_request_rate_window() {
         // The provider window bounds the rate a request asks for; the
-        // narration's 1.5x is the clone's own delivery, so a request already
-        // at the top of the window still narrates at half again its rate --
-        // and the dialogue keeps the rate the request asked for.
+        // whisper's 0.85x is the clone's own delivery, so a request already at
+        // the top or the bottom of the window still narrates at 0.85x its rate
+        // -- and the dialogue keeps the rate the request asked for.
         let segments = spoken_segments(
             "Hello [narration] there.",
             TEST_VOICE,
@@ -427,8 +441,35 @@ mod tests {
             None,
         );
         let narration = find(&segments, "narration");
-        assert!((narration.rate - 2.1).abs() < 1e-9);
+        assert!((narration.rate - 1.19).abs() < 1e-9);
         assert_eq!(find(&segments, "Hello").rate, 1.4);
+        let segments = spoken_segments(
+            "Hello [narration] there.",
+            TEST_VOICE,
+            NARRATOR_VOICE_FEMALE,
+            0.6,
+            72.0,
+            None,
+        );
+        let narration = find(&segments, "narration");
+        assert!((narration.rate - 0.51).abs() < 1e-9);
+        assert_eq!(find(&segments, "Hello").rate, 0.6);
+    }
+
+    #[test]
+    fn the_whisper_pitch_drop_stays_inside_the_voice_depth_window() {
+        // The whisper drops 6 Hz from the request's own pitch, and the depth
+        // window's floor of 25 holds, the way it does for every tone.
+        let segments = spoken_segments(
+            "Hello [narration] there.",
+            TEST_VOICE,
+            NARRATOR_VOICE_FEMALE,
+            1.0,
+            28.0,
+            None,
+        );
+        assert_eq!(find(&segments, "narration").pitch, 25.0);
+        assert_eq!(find(&segments, "Hello").pitch, 28.0);
     }
 
     #[test]

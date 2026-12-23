@@ -139,14 +139,14 @@ fn ticks_to_seconds(ticks: u64) -> f64 {
 }
 
 /// Speak a bracketed reply: every spoken segment is its own request, in its
-/// own voice at its own rate and volume — bracketed scene prose half again as
-/// fast, eight tenths as loud and in the narrator voice the caller chose, the
-/// dialogue and round-bracket asides in the selected voice — and every clip's
-/// pauses are cut to the lengths [`crate::speech_pauses`] sets: commas halved,
-/// full stops and the seams between clips all one length. The clips are
-/// concatenated the way [`synthesize_edge`] concatenates its chunks. Every
-/// request asks for the same output format, so the concatenation is the same
-/// bytes the browser already plays for a multi-chunk reply.
+/// own voice at its own rate, pitch and volume — bracketed scene prose
+/// whispered the way the `whisper` tone whispers, in the narrator voice the
+/// caller chose, the dialogue and round-bracket asides in the selected voice —
+/// and every clip's pauses are cut to the lengths [`crate::speech_pauses`]
+/// sets: commas halved, full stops and the seams between clips all one length.
+/// The clips are concatenated the way [`synthesize_edge`] concatenates its
+/// chunks. Every request asks for the same output format, so the concatenation
+/// is the same bytes the browser already plays for a multi-chunk reply.
 ///
 /// A reply with nothing left to say falls back to the raw text at the
 /// request's own delivery, which is the source's `spoken or base_normalized`
