@@ -14,9 +14,11 @@
 //! | voice-tier classification (`VOICE_TIER_*`/`voice_tier` from `agent.py`) | here, in `voice_tier.rs`, for the same reason: the picker's roster mints a tier for every character entry and `/api/voices` scores voices with it |
 //! | `str.title()` / `str.splitlines()` spellings | here, in `py_text.rs`, because `shed-characters` (labels, profile lines) and `shed-prompts` (template variables, frontmatter) both quote them and may not depend on each other |
 //! | `segment_text_by_brackets` / `merge_main_segments_with_punctuation` | here, in `bracket.rs`, because the speech path reads the wrappers before it asks a provider for audio — and `spoken_text_from_segments` is not carried: the clone speaks an aside at its own rate, so the segments are synthesised apart |
+//! | the emphasis branches of `SPEECH_EMPHASIS_PATTERN` (`static/app-helpers.js`) | here, in `emphasis.rs`, because the client hands a bracket run to the server whole: emphasis written inside one — `[**she drops to her knees**]` — arrives with its markers on, and Edge reads an asterisk out loud |
 //! | the rest of the file | the stage that first calls it (`PLAN-Rust-Clone.md` §8.1) |
 
 mod bracket;
+mod emphasis;
 mod locale;
 mod py_text;
 mod snippet;
@@ -27,6 +29,7 @@ mod voice_tier;
 pub use bracket::{
     merge_main_segments_with_punctuation, segment_text_by_brackets, Segment, SegmentKind,
 };
+pub use emphasis::unwrap_emphasis_markup;
 pub use locale::{normalize_browser_language, normalize_locale, SUPPORTED_LANGUAGES};
 pub use py_text::{py_splitlines, py_title};
 pub use snippet::{safe_body_snippet, MAX_SNIPPET_CHARS};

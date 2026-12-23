@@ -12,18 +12,20 @@ const DELIVERY_RATES: [(&str, f64, f64); 3] = [
     ("shakespearean", 0.90, 72.0),
 ];
 
-/// The `whisper` tone's delivery: a little slower, a little lower, a quarter
-/// of the volume.
+/// The `whisper` tone's delivery: a little slower, a little lower, and softer
+/// than the dialogue around it.
 ///
 /// It is a named row because bracketed narration is read the way this tone
 /// reads ([`narration_delivery`]): the app has one definition of a whispered
 /// voice, so retuning the tone retunes the narration.
 ///
-/// The quarter is the user's ear, not the source's table: the source reads
-/// 0.5 (`agent.py:634`), which the Edge service answers with about -6 dB and
-/// the user still heard as too loud for the narration. 0.25 is asked as
-/// `-75%`, about -12 dB. `docs/PARITY.md` records the divergence.
-const WHISPER_TONE: (&str, f64, f64, f64) = ("whisper", 0.85, -6.0, 0.25);
+/// The volume is the user's ear, not the source's table: the source reads 0.5
+/// (`agent.py:634`), which the Edge service answers with about -6 dB and the
+/// user heard as too loud for the narration, and the quarter that followed it
+/// (asked as `-75%`, about -12 dB) as a little too quiet. 0.4 is asked as
+/// `-60%`, about -9 dB, between the two. `docs/PARITY.md` records the
+/// divergence.
+const WHISPER_TONE: (&str, f64, f64, f64) = ("whisper", 0.85, -6.0, 0.4);
 
 const TONES: [(&str, f64, f64, f64); 7] = [
     ("alluring", 0.95, -47.0, 0.8),
@@ -121,7 +123,8 @@ pub fn narrator_voice(preferred_language: &str, sex: &str) -> &'static str {
 /// One synthesis request's worth of text, and the delivery it is read at.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SpokenSegment {
-    /// The text to speak, without its wrapper brackets.
+    /// The text to speak: without its wrapper brackets, and without the
+    /// emphasis markup a run inside them carried.
     pub text: String,
     /// The voice this segment is read in: the selected one for dialogue, the
     /// narrator voice for scene-setting prose.
@@ -143,6 +146,10 @@ pub struct SpokenSegment {
 /// Whitespace-only runs are skipped: a provider asked for nothing returns
 /// nothing.
 ///
+/// A run is spoken as its words: the emphasis markup a run holds inside its
+/// wrapper is unwrapped by [`speech_text`], because the client hands a bracket
+/// run over whole and the markers inside one are the server's to take off.
+///
 /// `narrator` is the voice [`narrator_voice`] picked for this reply, passed in
 /// because only the speech route knows the character's sex and the browser's
 /// language.
@@ -160,7 +167,7 @@ pub fn spoken_segments(
     merged
         .iter()
         .filter_map(|segment| {
-            let text = segment.text.trim();
+            let text = speech_text(&segment.text);
             if text.is_empty() {
                 return None;
             }
@@ -172,7 +179,7 @@ pub fn spoken_segments(
             };
             let segment_voice = if narrated { narrator } else { voice };
             Some(SpokenSegment {
-                text: text.to_owned(),
+                text,
                 voice: segment_voice.to_owned(),
                 rate,
                 pitch,
@@ -180,6 +187,19 @@ pub fn spoken_segments(
             })
         })
         .collect()
+}
+
+/// The words a run is spoken as: trimmed, and with the emphasis markup it
+/// carries unwrapped ([`shed_text::unwrap_emphasis_markup`]).
+///
+/// The client's `serverSpeechText` keeps `[ ]` and `( )` whole for the server
+/// to read, so emphasis the model wrote inside a bracket arrives here with its
+/// markers on — and Edge reads an asterisk out loud, which is how the narrator
+/// came to say "asterisk asterisk" before the prose.
+fn speech_text(run: &str) -> String {
+    shed_text::unwrap_emphasis_markup(run.trim())
+        .trim()
+        .to_owned()
 }
 
 /// The delivery bracketed narration is read at: the whisper tone laid on top
@@ -279,7 +299,7 @@ mod tests {
         let (rate, pitch, volume) = tts_settings("normal", "whisper", 1.0);
         assert!((rate - 0.85).abs() < f64::EPSILON);
         assert!((pitch - 66.0).abs() < f64::EPSILON, "72 - 6");
-        assert_eq!(volume, Some(0.25));
+        assert_eq!(volume, Some(0.4));
     }
 
     const TEST_VOICE: &str = "en-US-AriaNeural";
@@ -294,7 +314,7 @@ mod tests {
     #[test]
     fn narration_is_whispered_the_way_the_whisper_tone_whispers() {
         // The user's rule: prose in [brackets] is whispered -- the whisper
-        // tone's own delivery (0.85x rate, 6 Hz down, 0.25x volume) laid on the
+        // tone's own delivery (0.85x rate, 6 Hz down, 0.4x volume) laid on the
         // request's -- in the narrator voice.
         let segments = spoken_segments(
             "Hello [leans back with a knowing smile] there.",
@@ -319,7 +339,7 @@ mod tests {
                     voice: NARRATOR_VOICE_FEMALE.to_owned(),
                     rate: 0.85,
                     pitch: 66.0,
-                    volume: Some(0.25),
+                    volume: Some(0.4),
                 },
                 SpokenSegment {
                     text: "there.".to_owned(),
@@ -347,7 +367,7 @@ mod tests {
         assert_eq!(narration.voice, NARRATOR_VOICE_MALE);
         assert_eq!(narration.rate, 0.85);
         assert_eq!(narration.pitch, 66.0);
-        assert_eq!(narration.volume, Some(0.25));
+        assert_eq!(narration.volume, Some(0.4));
         assert_eq!(find(&segments, "Hello").voice, TEST_VOICE);
     }
 
@@ -393,8 +413,8 @@ mod tests {
 
     #[test]
     fn the_narration_volume_lays_on_top_of_the_requests_own() {
-        // A tone that already softened the reply (alluring's 0.8) is cut to a
-        // quarter again for the whisper: 0.8 * 0.25 = 0.2.
+        // A tone that already softened the reply (alluring's 0.8) is cut to
+        // two fifths again for the whisper: 0.8 * 0.4 = 0.32.
         let segments = spoken_segments(
             "Hello [narration] there.",
             TEST_VOICE,
@@ -404,7 +424,7 @@ mod tests {
             Some(0.8),
         );
         let narration = find(&segments, "narration").volume.unwrap_or(f64::NAN);
-        assert!((narration - 0.2).abs() < 1e-9);
+        assert!((narration - 0.32).abs() < 1e-9);
         // The dialogue around it keeps the request's own volume.
         let main = &segments[0];
         assert_eq!(main.volume, Some(0.8));
@@ -435,10 +455,49 @@ mod tests {
                     voice: NARRATOR_VOICE_FEMALE.to_owned(),
                     rate: 0.85,
                     pitch: 66.0,
-                    volume: Some(0.25),
+                    volume: Some(0.4),
                 },
             ]
         );
+    }
+
+    #[test]
+    fn emphasis_markup_inside_a_narration_run_is_not_spoken() {
+        // The client keeps a bracket run whole for the server to read, so
+        // emphasis the model wrote inside it arrives with its markers on --
+        // and the narrator said "asterisk asterisk" before the prose. The run
+        // is whispered as its words.
+        let segments = spoken_segments(
+            "Hello. [**grabs his hips and drops — all the way down**]",
+            TEST_VOICE,
+            NARRATOR_VOICE_FEMALE,
+            1.0,
+            72.0,
+            None,
+        );
+        let narration = find(&segments, "grabs his hips and drops — all the way down");
+        assert_eq!(narration.voice, NARRATOR_VOICE_FEMALE);
+        assert_eq!(narration.rate, 0.85);
+        assert_eq!(narration.volume, Some(0.4));
+        assert!(
+            !segments.iter().any(|segment| segment.text.contains('*')),
+            "no marker is spoken"
+        );
+    }
+
+    #[test]
+    fn emphasis_markup_inside_a_verbal_aside_is_not_spoken() {
+        let segments = spoken_segments(
+            "Hello (he *really* means it).",
+            TEST_VOICE,
+            NARRATOR_VOICE_FEMALE,
+            1.0,
+            72.0,
+            None,
+        );
+        let aside = find(&segments, "he really means it.");
+        assert_eq!(aside.voice, TEST_VOICE);
+        assert_eq!(aside.volume, None);
     }
 
     #[test]
