@@ -12,13 +12,18 @@ const DELIVERY_RATES: [(&str, f64, f64); 3] = [
     ("shakespearean", 0.90, 72.0),
 ];
 
-/// The `whisper` tone's delivery: a little slower, a little lower, half the
-/// volume.
+/// The `whisper` tone's delivery: a little slower, a little lower, a quarter
+/// of the volume.
 ///
 /// It is a named row because bracketed narration is read the way this tone
 /// reads ([`narration_delivery`]): the app has one definition of a whispered
 /// voice, so retuning the tone retunes the narration.
-const WHISPER_TONE: (&str, f64, f64, f64) = ("whisper", 0.85, -6.0, 0.5);
+///
+/// The quarter is the user's ear, not the source's table: the source reads
+/// 0.5 (`agent.py:634`), which the Edge service answers with about -6 dB and
+/// the user still heard as too loud for the narration. 0.25 is asked as
+/// `-75%`, about -12 dB. `docs/PARITY.md` records the divergence.
+const WHISPER_TONE: (&str, f64, f64, f64) = ("whisper", 0.85, -6.0, 0.25);
 
 const TONES: [(&str, f64, f64, f64); 7] = [
     ("alluring", 0.95, -47.0, 0.8),
@@ -267,6 +272,16 @@ mod tests {
         assert_eq!(volume, Some(0.8));
     }
 
+    #[test]
+    fn the_whisper_tone_reads_the_numbers_the_whisper_holds() {
+        // The narration takes its numbers from this row (WHISPER_TONE), so the
+        // tone a reply tags itself with whispers the way the narration does.
+        let (rate, pitch, volume) = tts_settings("normal", "whisper", 1.0);
+        assert!((rate - 0.85).abs() < f64::EPSILON);
+        assert!((pitch - 66.0).abs() < f64::EPSILON, "72 - 6");
+        assert_eq!(volume, Some(0.25));
+    }
+
     const TEST_VOICE: &str = "en-US-AriaNeural";
 
     fn find<'a>(segments: &'a [SpokenSegment], text: &str) -> &'a SpokenSegment {
@@ -279,7 +294,7 @@ mod tests {
     #[test]
     fn narration_is_whispered_the_way_the_whisper_tone_whispers() {
         // The user's rule: prose in [brackets] is whispered -- the whisper
-        // tone's own delivery (0.85x rate, 6 Hz down, 0.5x volume) laid on the
+        // tone's own delivery (0.85x rate, 6 Hz down, 0.25x volume) laid on the
         // request's -- in the narrator voice.
         let segments = spoken_segments(
             "Hello [leans back with a knowing smile] there.",
@@ -304,7 +319,7 @@ mod tests {
                     voice: NARRATOR_VOICE_FEMALE.to_owned(),
                     rate: 0.85,
                     pitch: 66.0,
-                    volume: Some(0.5),
+                    volume: Some(0.25),
                 },
                 SpokenSegment {
                     text: "there.".to_owned(),
@@ -332,7 +347,7 @@ mod tests {
         assert_eq!(narration.voice, NARRATOR_VOICE_MALE);
         assert_eq!(narration.rate, 0.85);
         assert_eq!(narration.pitch, 66.0);
-        assert_eq!(narration.volume, Some(0.5));
+        assert_eq!(narration.volume, Some(0.25));
         assert_eq!(find(&segments, "Hello").voice, TEST_VOICE);
     }
 
@@ -378,8 +393,8 @@ mod tests {
 
     #[test]
     fn the_narration_volume_lays_on_top_of_the_requests_own() {
-        // A tone that already softened the reply (alluring's 0.8) is halved
-        // again for the whisper: 0.8 * 0.5 = 0.4.
+        // A tone that already softened the reply (alluring's 0.8) is cut to a
+        // quarter again for the whisper: 0.8 * 0.25 = 0.2.
         let segments = spoken_segments(
             "Hello [narration] there.",
             TEST_VOICE,
@@ -389,7 +404,7 @@ mod tests {
             Some(0.8),
         );
         let narration = find(&segments, "narration").volume.unwrap_or(f64::NAN);
-        assert!((narration - 0.4).abs() < 1e-9);
+        assert!((narration - 0.2).abs() < 1e-9);
         // The dialogue around it keeps the request's own volume.
         let main = &segments[0];
         assert_eq!(main.volume, Some(0.8));
@@ -420,7 +435,7 @@ mod tests {
                     voice: NARRATOR_VOICE_FEMALE.to_owned(),
                     rate: 0.85,
                     pitch: 66.0,
-                    volume: Some(0.5),
+                    volume: Some(0.25),
                 },
             ]
         );
