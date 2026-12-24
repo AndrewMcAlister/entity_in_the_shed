@@ -301,6 +301,33 @@ fn a_speech_register_reaches_the_prompt_as_rules() {
     }
 }
 
+/// The detailed Yoda speech guide must survive profile resolution and reach
+/// the real system prompt, including its examples and vocal description.
+#[test]
+fn yoda_speech_mannerisms_reach_the_real_prompt() {
+    let real = catalog(&repo_root());
+    let profile = real.build_character_profile(None, Some(&json!("Fantasy and Film:Yoda")));
+    let rules = profile["speech_register"]
+        .as_array()
+        .cloned()
+        .unwrap_or_default();
+    assert_eq!(rules.len(), 14, "Yoda authors the complete speech guide");
+
+    let prompt = build_character_system_prompt(&profile);
+    for rule in &rules {
+        let text = rule.as_str().unwrap_or_default();
+        assert!(
+            prompt.contains(text),
+            "Yoda register rule missing from the prompt: {text}"
+        );
+    }
+    assert!(prompt.contains("Object-Subject-Verb (OSV) syntax"));
+    assert!(prompt.contains("Patient, you must be."));
+    assert!(prompt.contains("Afraid, are you?"));
+    assert!(prompt.contains("not every sentence is reversed"));
+    assert!(prompt.contains("High-pitched yet gravelly and slightly breathy"));
+}
+
 /// Port of `test_a_character_without_a_speech_register_gets_no_register_block`
 /// (`test_character_profiles.py:70-76`): every other character keeps exactly
 /// the prompt it had, so the block is conditional, not rendered empty.
