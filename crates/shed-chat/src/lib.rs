@@ -109,7 +109,7 @@ pub use document::{
 pub use publisher::{PublishFn, ReplyStreamPublisher};
 pub use quality::{
     extract_reply_segments, latest_user_message_text, looks_incomplete,
-    looks_like_action_teaser_reply, looks_like_generic_handoff_reply,
+    looks_like_action_teaser_reply, looks_like_degenerate_reply, looks_like_generic_handoff_reply,
     looks_like_mctrader_action_request, looks_like_recovery_meta_reply, looks_like_task_stub_reply,
     looks_out_of_character_reply, looks_unusable_reply, merge_completed_reply,
     strip_tool_call_envelope, tool_calls_in_envelope, RecentEvents, REPLY_SEGMENT_MAX,

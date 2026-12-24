@@ -9,7 +9,10 @@ use reqwest as _;
 use serde as _;
 use shed_characters as _;
 use shed_chat as _;
-use shed_conversation as _;
+use shed_conversation::{
+    conversation_filename, write_conversation_record_file, ConversationMessage, ConversationRecord,
+    ConversationRoot,
+};
 use shed_llm as _;
 use shed_mcp as _;
 use shed_prompts as _;
@@ -722,6 +725,113 @@ async fn role_play_market_request_opts_back_into_tools() {
         "an explicit price request enables tools"
     );
     assert_eq!(last_call(&mcp).0, "get_prices");
+}
+
+#[tokio::test]
+async fn degenerate_reply_is_retried_with_a_short_history_free_request() {
+    let noise = "1  ".repeat(600);
+    let engine =
+        FakeEngine::start(vec![text_reply(&noise), text_reply("A coherent answer.")]).await;
+    let mcp = FakeMcp::start(json!([]), "").await;
+
+    let (status, payload) = chat(
+        state(&engine, &mcp),
+        json!({"message": "What is 2+2?", "delivery_style": "normal", "client_id": "deadbeefdeadbeefdeadbeefdeadbeef"}),
+        None,
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::OK, "{payload}");
+    assert_eq!(payload["reply"], json!("A coherent answer."));
+    assert_eq!(engine.request_count(), 2);
+    let recovery = engine.request(1);
+    assert_eq!(recovery["max_tokens"], json!(512));
+    assert_eq!(recovery["max_new_tokens"], json!(512));
+    assert_eq!(recovery["messages"].as_array().map_or(0, Vec::len), 2);
+    assert!(recovery["messages"][0]["content"]
+        .as_str()
+        .unwrap_or_default()
+        .contains("Recovery instruction"));
+}
+
+#[tokio::test]
+async fn persistent_degenerate_reply_gets_a_safe_fallback() {
+    let noise = "1  ".repeat(600);
+    let engine = FakeEngine::start(vec![text_reply(&noise)]).await;
+    let mcp = FakeMcp::start(json!([]), "").await;
+
+    let (status, payload) = chat(
+        state(&engine, &mcp),
+        json!({"message": "What is 2+2?", "delivery_style": "normal", "client_id": "cafebabecafebabecafebabecafebabe"}),
+        None,
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::OK, "{payload}");
+    assert_eq!(
+        payload["reply"],
+        json!("I'm sorry, I couldn't form a coherent reply. Please try again.")
+    );
+    assert_eq!(engine.request_count(), 2);
+}
+
+fn write_degenerate_history(browser: &str) {
+    let storage = std::env::temp_dir().join(format!("shed-http-tools-{}", std::process::id()));
+    let filename = conversation_filename(&format!("client-{browser}"))
+        .unwrap_or_else(|error| panic!("conversation filename: {error}"));
+    let root = ConversationRoot {
+        memory_dir: storage.join("Conversations"),
+    };
+    let path = root.record_path(&filename, Some("greg-en-gb"));
+    let record = ConversationRecord {
+        messages: vec![
+            ConversationMessage {
+                role: "user".to_owned(),
+                content: "Earlier question".to_owned(),
+                timestamp: "2026-12-24T07:00:00+00:00".to_owned(),
+            },
+            ConversationMessage {
+                role: "assistant".to_owned(),
+                content: "1  ".repeat(600),
+                timestamp: "2026-12-24T07:01:00+00:00".to_owned(),
+            },
+        ],
+        ..Default::default()
+    };
+    write_conversation_record_file(&path, &record)
+        .unwrap_or_else(|error| panic!("write conversation fixture: {error}"));
+}
+
+#[tokio::test]
+async fn degenerate_history_is_not_sent_back_to_the_engine() {
+    let browser = "abcdef0123456789abcdef0123456789";
+    write_degenerate_history(browser);
+    let engine = FakeEngine::start(vec![text_reply("A coherent answer.")]).await;
+    let mcp = FakeMcp::start(json!([]), "").await;
+    let (status, payload) = chat(
+        state(&engine, &mcp),
+        json!({"message": "What is 2+2?", "delivery_style": "normal", "client_id": browser}),
+        None,
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::OK, "{payload}");
+    let request = engine.request(0);
+    let messages = request["messages"].as_array().cloned().unwrap_or_default();
+    assert_eq!(
+        messages.len(),
+        3,
+        "only the corrupt assistant turn was filtered: {request}"
+    );
+    assert!(!messages
+        .iter()
+        .any(|message| message["role"] == "assistant"));
+    assert!(!messages.iter().any(|message| {
+        message["content"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("1 1 1")
+    }));
 }
 
 #[tokio::test]

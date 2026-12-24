@@ -26,6 +26,9 @@ use crate::state::AppCore;
 /// slice's number, recorded in `docs/PARITY.md`.
 pub const MAX_TOOL_ROUNDS: usize = 3;
 
+const DEGENERATE_REPLY_FALLBACK: &str =
+    "I'm sorry, I couldn't form a coherent reply. Please try again.";
+
 /// Which MCP service offers a tool.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Service {
@@ -146,9 +149,15 @@ pub async fn run_tool_loop(
     let has_tools = !discovered.is_empty();
     let mut messages =
         vec![json!({"role": "system", "content": system_guidance(turn.system, has_tools)})];
+    // Keep the stored transcript intact, but never feed a known-degenerate
+    // assistant turn back into the model as though it were a coherent memory.
     messages.extend(
         turn.history
             .iter()
+            .filter(|message| {
+                message.role.as_str() != "assistant"
+                    || !shed_chat::looks_like_degenerate_reply(&message.content)
+            })
             .map(|message| json!({"role": message.role, "content": message.content})),
     );
     messages.push(json!({"role": "user", "content": turn.user_message}));
@@ -157,6 +166,9 @@ pub async fn run_tool_loop(
         let payload = engine_payload(state, turn, &messages, &tools_payload, has_tools);
         let completion = call(&transport, &payload, timeout).await?;
         if completion.tool_calls.is_empty() {
+            if shed_chat::looks_like_degenerate_reply(&completion.content) {
+                return recover_degenerate_reply(state, turn, &transport, timeout).await;
+            }
             return Ok(reply_text(&completion));
         }
         messages.push(assistant_message(&completion));
@@ -168,7 +180,11 @@ pub async fn run_tool_loop(
     // The cap is reached: one last turn without tools, so the model answers
     // in text instead of asking for more.
     let payload = engine_payload(state, turn, &messages, &tools_payload, false);
-    Ok(reply_text(&call(&transport, &payload, timeout).await?))
+    let completion = call(&transport, &payload, timeout).await?;
+    if shed_chat::looks_like_degenerate_reply(&completion.content) {
+        return recover_degenerate_reply(state, turn, &transport, timeout).await;
+    }
+    Ok(reply_text(&completion))
 }
 
 async fn call(
@@ -179,6 +195,50 @@ async fn call(
     shed_llm::call_chat_completion(transport, payload, timeout)
         .await
         .map_err(|error| error.to_string())
+}
+
+/// One recovery attempt for a reply that is already unreadable. The stored
+/// transcript is not changed; this request simply does not feed the bad history
+/// back to the model and asks for a short, plain-language answer.
+async fn recover_degenerate_reply(
+    state: &AppCore,
+    turn: &TurnRequest<'_>,
+    transport: &LmTransport,
+    timeout: Option<std::time::Duration>,
+) -> Result<String, String> {
+    let recovery_system = format!(
+        "{}\n\nRecovery instruction: return one short, coherent reply in plain language. Do not repeat characters or generate numeric noise.",
+        turn.system
+    );
+    let recovery_messages = vec![
+        json!({"role": "system", "content": recovery_system}),
+        json!({"role": "user", "content": turn.user_message}),
+    ];
+    let no_tools = Value::Array(Vec::new());
+    let mut payload = engine_payload(state, turn, &recovery_messages, &no_tools, false);
+    let budget = state
+        .config
+        .lm
+        .num_predict
+        .min(state.config.lm.max_generation)
+        .min(512);
+    payload["max_tokens"] = json!(budget);
+    payload["max_new_tokens"] = json!(budget);
+    payload["temperature"] = json!(state.config.lm.sampler.normal_temperature);
+
+    match call(transport, &payload, timeout).await {
+        Ok(completion)
+            if completion.tool_calls.is_empty()
+                && !shed_chat::looks_like_degenerate_reply(&completion.content) =>
+        {
+            Ok(reply_text(&completion))
+        }
+        Ok(_) => Ok(DEGENERATE_REPLY_FALLBACK.to_owned()),
+        Err(error) => {
+            tracing::warn!("degenerate reply recovery failed: {error}");
+            Ok(DEGENERATE_REPLY_FALLBACK.to_owned())
+        }
+    }
 }
 
 fn engine_payload(

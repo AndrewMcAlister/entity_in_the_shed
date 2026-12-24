@@ -24,7 +24,7 @@ mod common;
 use serde_json::{json, Value};
 use shed_chat::{
     extract_reply_segments, latest_user_message_text, looks_incomplete,
-    looks_like_action_teaser_reply, looks_like_generic_handoff_reply,
+    looks_like_action_teaser_reply, looks_like_degenerate_reply, looks_like_generic_handoff_reply,
     looks_like_mctrader_action_request, looks_like_recovery_meta_reply, looks_like_task_stub_reply,
     looks_out_of_character_reply, looks_unusable_reply, merge_completed_reply,
     strip_tool_call_envelope, tool_calls_in_envelope, RecentEvents, REPLY_SEGMENT_MAX,
@@ -197,6 +197,19 @@ fn mctrader_blank_and_none() {
 // ---------------------------------------------------------------------------
 // TestLooksIncomplete
 // ---------------------------------------------------------------------------
+
+#[test]
+fn degenerate_reply_detector_flags_only_extreme_noise() {
+    assert!(looks_like_degenerate_reply(&"1  ".repeat(600)));
+    assert!(looks_like_degenerate_reply(&"\u{fffd}".repeat(160)));
+    assert!(!looks_like_degenerate_reply(
+        "The bridge is unstable. Get everyone to safety."
+    ));
+    assert!(!looks_like_degenerate_reply("2 + 2 = 4"));
+    assert!(!looks_like_degenerate_reply(
+        "The answer is 42, and the code below returns the value."
+    ));
+}
 
 #[test]
 fn incomplete_blank_and_none() {

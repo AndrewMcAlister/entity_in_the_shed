@@ -45,6 +45,7 @@ ported; **ported** = entry filled with live Rust locations and tests.
 | Reply completeness/usability recovery | `shed-chat::quality` | **ported** |
 | Prose tool-call envelope (`settle_prose_tool_calls`) | `shed-chat::document` | **ported** |
 | Role Play MCP isolation | `shed-http::api::chat` | **ported** |
+| Degenerate reply recovery | `shed-chat::quality` + `shed-http::api::tools` | **ported** |
 
 ## Entries
 
@@ -110,6 +111,22 @@ ported; **ported** = entry filled with live Rust locations and tests.
 - Note: the shared Normal base prompt and MCP discovery are intentionally not
   roleplay-aware. Filtering before both prompt assembly and tool execution keeps
   scene turns from receiving McTrader/market instructions or tool schemas.
+
+## Degenerate reply recovery
+- Owner: `shed-chat::quality::looks_like_degenerate_reply` and
+  `shed-http::api::tools::recover_degenerate_reply`.
+- Gates: whether a degenerate model reply is returned to the browser or fed back
+  into a later prompt. It triggers one short, history-free recovery request;
+  persistent noise gets a fixed apology instead of gibberish.
+- Fires: extreme replacement-character noise or long, nearly letter-free runs of
+  spaced digits. Clears: a coherent recovery reply; the stored transcript remains
+  unchanged and only the corrupt assistant history is omitted from later prompts.
+- Config: recovery is capped at 512 tokens and uses Normal sampling temperature.
+- Tests: `degenerate_reply_detector_flags_only_extreme_noise` in
+  `crates/shed-chat/tests/quality.rs` and the three degenerate-reply cases in
+  `crates/shed-http/tests/chat_tools.rs`.
+- Note: ordinary numbers, code, and coherent prose are deliberately not matched;
+  this is a narrow corruption guard, not a general quality judgement.
 
 Workspace gates already live (these guard the repo, not the runtime):
 

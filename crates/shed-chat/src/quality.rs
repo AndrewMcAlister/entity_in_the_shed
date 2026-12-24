@@ -309,6 +309,39 @@ pub fn looks_like_mctrader_action_request(user_text: &str) -> bool {
     has_trader_context && has_action_intent
 }
 
+/// Whether a reply is so corrupted that sending it to the user or back into
+/// the next prompt would be harmful. This deliberately recognizes only extreme
+/// patterns seen in degeneration: replacement-character noise and long runs of
+/// spaced digits with almost no letters. Ordinary numbers, code, and prose do
+/// not match.
+#[must_use]
+pub fn looks_like_degenerate_reply(text: &str) -> bool {
+    let chars: Vec<char> = text.chars().collect();
+    let length = chars.len();
+    if length < 160 {
+        return false;
+    }
+    let replacements = chars
+        .iter()
+        .filter(|character| **character == '\u{fffd}')
+        .count();
+    let letters = chars
+        .iter()
+        .filter(|character| character.is_alphabetic())
+        .count();
+    let whitespace = chars
+        .iter()
+        .filter(|character| character.is_whitespace())
+        .count();
+
+    let replacement_noise = replacements >= 4
+        && (letters.saturating_mul(10) < length || whitespace.saturating_mul(2) > length);
+    let numeric_whitespace_noise = length >= 512
+        && letters.saturating_mul(20) < length
+        && whitespace.saturating_mul(2) > length;
+    replacement_noise || numeric_whitespace_noise
+}
+
 /// Whether the model stopped of its own accord before finishing.
 ///
 /// The source tests the raw reply for falsiness first, so an empty one is

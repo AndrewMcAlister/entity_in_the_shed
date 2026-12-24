@@ -73,6 +73,17 @@ temperature and neutral speech delivery; the display labels `Role Play` and
 `role-play` are canonicalized to `roleplay` at the HTTP, prompt, and speech
 boundaries.
 
+### Degenerate reply recovery (2026-12-24)
+
+A reply with extreme replacement-character noise or long, nearly letter-free
+runs of spaced digits is treated as degenerate rather than spoken or returned to
+the browser. The chat loop makes one recovery attempt with no conversation
+history, a 512-token cap, Normal sampling temperature, and a plain-language
+instruction. If that also fails, it returns “I'm sorry, I couldn't form a
+coherent reply. Please try again.” Stored transcripts are not rewritten;
+known-degenerate assistant turns are omitted only from subsequent model prompt
+history. Ordinary numbers, code, and coherent prose are not filtered.
+
 ### Structural changes (same behaviour, different internals)
 
 | Change | Reason |
