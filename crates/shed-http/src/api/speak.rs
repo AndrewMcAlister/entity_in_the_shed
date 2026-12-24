@@ -154,10 +154,10 @@ mod tests {
 
     #[test]
     fn character_baseline_applies_rate_and_pitch_independently() {
-        let profile = json!({"voice_pitch": 60.0, "voice_rate": 0.7});
+        let profile = json!({"voice_pitch": 50.0, "voice_rate": 0.875});
         let (rate, pitch, volume) = with_character_baseline((1.0, 72.0, None), &profile);
-        assert!((rate - 0.7).abs() < 1e-9);
-        assert_eq!(pitch, 60.0);
+        assert!((rate - 0.875).abs() < 1e-9);
+        assert_eq!(pitch, 50.0);
         assert_eq!(volume, None);
     }
 

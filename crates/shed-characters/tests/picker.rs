@@ -236,13 +236,34 @@ fn fantasy_roster_carries_authored_rates_and_pitches() {
         .iter()
         .find(|entry| entry["character_name"].as_str() == Some("Sherlock Holmes"))
         .unwrap_or_else(|| panic!("Sherlock Holmes missing from the roster"));
+    let harry = roster
+        .iter()
+        .find(|entry| entry["character_name"].as_str() == Some("Harry Potter"))
+        .unwrap_or_else(|| panic!("Harry Potter missing from the roster"));
+    let yoda = roster
+        .iter()
+        .find(|entry| entry["character_name"].as_str() == Some("Yoda"))
+        .unwrap_or_else(|| panic!("Yoda missing from the roster"));
+    let basildon = roster
+        .iter()
+        .find(|entry| entry["character_name"].as_str() == Some("Basildon Bond"))
+        .unwrap_or_else(|| panic!("Basildon Bond missing from the roster"));
 
     assert_eq!(spock["name"], json!("en-GB-ThomasNeural"));
-    assert_eq!(spock["pitch"], json!(60.0));
-    assert_eq!(spock["rate"], json!(0.7));
+    assert_eq!(spock["pitch"], json!(50.0));
+    assert_eq!(spock["rate"], json!(0.875));
     assert_eq!(sherlock["name"], json!("en-GB-ThomasNeural"));
     assert_eq!(sherlock["pitch"], json!(70.2));
     assert_eq!(sherlock["rate"], json!(0.8));
+    assert_eq!(harry["name"], json!("en-GB-RyanNeural"));
+    assert_eq!(harry["pitch"], json!(99.0));
+    assert_eq!(harry["rate"], json!(1.0));
+    assert_eq!(yoda["name"], json!("en-GB-RyanNeural"));
+    assert_eq!(yoda["pitch"], json!(42.0));
+    assert_eq!(yoda["rate"], json!(0.7));
+    assert_eq!(basildon["name"], json!("en-GB-ThomasNeural"));
+    assert_eq!(basildon["pitch"], json!(78.0));
+    assert_eq!(basildon["rate"], json!(1.0));
 }
 
 #[test]

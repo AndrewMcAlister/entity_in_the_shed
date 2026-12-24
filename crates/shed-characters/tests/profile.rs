@@ -94,12 +94,25 @@ fn a_character_id_resolves_to_the_authored_person() {
 fn fantasy_character_rates_and_pitches_reach_profiles() {
     let real = catalog(&repo_root());
     for (id, voice, pitch, rate) in [
-        ("Fantasy and Film:Spock", "en-GB-ThomasNeural", 60.0, 0.7),
+        ("Fantasy and Film:Spock", "en-GB-ThomasNeural", 50.0, 0.875),
         (
             "Fantasy and Film:Sherlock Holmes",
             "en-GB-ThomasNeural",
             70.2,
             0.8,
+        ),
+        (
+            "Fantasy and Film:Harry Potter",
+            "en-GB-RyanNeural",
+            99.0,
+            1.0,
+        ),
+        ("Fantasy and Film:Yoda", "en-GB-RyanNeural", 42.0, 0.7),
+        (
+            "Fantasy and Film:Basildon Bond",
+            "en-GB-ThomasNeural",
+            78.0,
+            1.0,
         ),
         ("Fantasy and Film:Snow White", "en-US-AvaNeural", 98.4, 1.0),
         (
@@ -349,10 +362,31 @@ fn yoda_speech_mannerisms_reach_the_real_prompt() {
         );
     }
     assert!(prompt.contains("Object-Subject-Verb (OSV) syntax"));
+    assert!(prompt.contains("Use inverted sentence structure consistently"));
+    assert!(prompt.contains("The ways of the Force, to learn, wish you."));
     assert!(prompt.contains("Patient, you must be."));
     assert!(prompt.contains("Afraid, are you?"));
-    assert!(prompt.contains("not every sentence is reversed"));
     assert!(prompt.contains("High-pitched yet gravelly and slightly breathy"));
+}
+
+#[test]
+fn basildon_bond_uses_reginalds_voice_and_farce_reaches_prompt() {
+    let real = catalog(&repo_root());
+    let reginald = real.build_character_profile(None, Some(&json!("United Kingdom:Reginald")));
+    let profile =
+        real.build_character_profile(None, Some(&json!("Fantasy and Film:Basildon Bond")));
+
+    assert_eq!(profile["voice_name"], reginald["voice_name"]);
+    assert_eq!(profile["voice_pitch"], reginald["voice_pitch"]);
+
+    let prompt = build_character_system_prompt(&profile);
+    for text in [
+        "I've got letters after my name.",
+        "supremely confident, spectacularly incompetent",
+        "Try desperately to be impressive",
+    ] {
+        assert!(prompt.contains(text), "missing {text}: {prompt}");
+    }
 }
 
 /// The Ariel and Snow White speech guides must survive profile resolution and

@@ -49,6 +49,21 @@
   // "totalreturnpct". Lookbehind is already relied on by SPEECH_EMPHASIS_PATTERN
   // below, so the guards can read exactly as the server's do.
   const WORD_WRAPPER_PATTERN = /(?:^|(?<=\s))(\*{1,2}|_)(?![\s*_])([^*_\n]+?)(?<![\s*_])\1(?=\s|[.,;:!?)\]]|$)/g;
+
+  // Unwrap word emphasis without consuming the surrounding bracket wrapper.
+  // A fresh regex is intentional: this helper is also called from inside another
+  // replace callback, and sharing the global regex's lastIndex would skip matches.
+  function unwrapWordWrappers(text, knownTones) {
+    const known = knownTones || {};
+    return String(text || '').replace(
+      new RegExp(WORD_WRAPPER_PATTERN.source, 'g'),
+      (match, marker, inner) => {
+        const name = inner.trim().replace(/^\//, '').toLowerCase();
+        return Object.prototype.hasOwnProperty.call(known, name) ? '' : inner.trim();
+      },
+    );
+  }
+
   // A tone name written bare where a sentence starts, with words after it:
   // "whisper stay exactly where you are". Mirrors _BARE_TONE_COMMAND_PATTERN in
   // utils/text.py. Only lowercase counts, only at a line or sentence start, and
@@ -148,10 +163,17 @@
       const trail = WORD_CHARACTER_PATTERN.test(after) ? ' ' : '';
       return `${lead}${word}${trail}`;
     });
-    out = out.replace(WORD_WRAPPER_PATTERN, (match, marker, inner) => {
-      const name = inner.trim().replace(/^\//, '').toLowerCase();
-      // "*whisper*" is the tone tag in a star's clothes, and names no word.
-      return Object.prototype.hasOwnProperty.call(known, name) ? '' : inner.trim();
+    out = unwrapWordWrappers(out, known);
+    // Emphasis may be nested inside scene prose or an aside. The outer wrapper
+    // still describes the delivery, but its inner asterisks are control markup
+    // too: keep the words and the outer brackets for the reader.
+    out = out.replace(/\[([^\]]+)\]|\(([^)]+)\)/g, (match, square, round) => {
+      const body = square === undefined ? round : square;
+      const cleaned = unwrapWordWrappers(body, known);
+      if (!cleaned && body.trim()) {
+        return '';
+      }
+      return `${match.charAt(0)}${cleaned}${match.charAt(match.length - 1)}`;
     });
     // A bare name at a sentence start -- "whisper stay exactly where you are"
     // -- is the tag with no delimiters at all. It names a delivery, so it goes
@@ -1757,7 +1779,9 @@
   function markerWords(marker) {
     // What a wrapper says out loud: everything except the wrapper.
     if (marker.startsWith('[') || marker.startsWith('(')) {
-      return marker.slice(1, -1);
+      // The outer bracket selects narration or an aside; any emphasis inside
+      // it is a second layer of control markup and must not reach the voice.
+      return unwrapWordWrappers(marker.slice(1, -1));
     }
     return marker.replace(/^[*_]+/, '').replace(/[*_]+$/, '');
   }
@@ -1843,8 +1867,11 @@
         return before && /\s/.test(before) ? '' : spaces;
       }
       if (marker.startsWith('[') || marker.startsWith('(')) {
-        // Narration and verbal aside: the server reads these brackets.
-        return match;
+        // Narration and verbal aside: the server reads these brackets. Keep
+        // the outer wrapper, but remove emphasis nested inside it before the
+        // request leaves the browser.
+        const words = markerWords(marker);
+        return `${marker.charAt(0)}${words}${marker.charAt(marker.length - 1)}${spaces}`;
       }
       const words = markerWords(marker);
       return needsEmphasisBeat(source, offset + marker.length)

@@ -159,6 +159,14 @@ test('normalizeReplyMarkup unwraps emphasis and keeps the words', () => {
   assert.equal(mobileChatHelpers.normalizeReplyMarkup('(quietly) he left'), 'quietly he left');
   assert.equal(mobileChatHelpers.normalizeReplyMarkup('a **mad** and *quick* thing'), 'a mad and quick thing');
   assert.equal(mobileChatHelpers.normalizeReplyMarkup('say _slow_ now'), 'say slow now');
+  assert.equal(
+    mobileChatHelpers.normalizeReplyMarkup('[**grabs his hips** and drops]'),
+    '[grabs his hips and drops]',
+  );
+  assert.equal(
+    mobileChatHelpers.normalizeReplyMarkup('Hello (**really** quiet) now'),
+    'Hello (really quiet) now',
+  );
 });
 
 test('normalizeReplyMarkup drops a malformed tag whole', () => {

@@ -49,6 +49,16 @@ test('every wrapper form keeps its words and loses its markup', () => {
   assert.equal(strip('a {excited}loud{/excited}'), 'a loud');
 });
 
+test('nested emphasis is unwrapped without losing the outer speech wrapper', () => {
+  const narration = '[**grabs his hips** and drops]';
+  assert.equal(strip(narration), 'grabs his hips and drops');
+  assert.equal(mobileChatHelpers.serverSpeechText(narration), '[grabs his hips and drops]');
+
+  const aside = 'Hello (**really** quiet) now';
+  assert.equal(strip(aside), `Hello really quiet${BEAT}now`);
+  assert.equal(mobileChatHelpers.serverSpeechText(aside), 'Hello (really quiet) now');
+});
+
 test('a closing run that a word follows is left with a beat after it', () => {
   // This is the whole point of the change: the emphasis is heard as a beat
   // inside the sentence's own clip, not as a clip of its own. The beat carries

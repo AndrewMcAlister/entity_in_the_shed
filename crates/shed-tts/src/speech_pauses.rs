@@ -26,7 +26,7 @@ pub enum PauseKind {
     /// A comma: its pause is halved.
     Comma,
     /// A full stop, question mark or exclamation mark: its pause is brought to
-    /// the length of the seam between two clips.
+    /// half the former length of the seam between two clips.
     FullStop,
 }
 
@@ -83,17 +83,19 @@ pub struct Mp3Frame {
 /// The silence a clip may hold before its first word.
 ///
 /// Clips are one chunk each and are played back to back, so the tail of one
-/// and the lead of the next are heard as the full stop between them.
-pub const CLIP_LEAD_SILENCE_SECONDS: f64 = 0.06;
+/// and the lead of the next are heard as the full stop between them. Both
+/// parts are half their former lengths: the requested full-stop pause is 0.12 s
+/// rather than 0.24 s.
+pub const CLIP_LEAD_SILENCE_SECONDS: f64 = 0.03;
 /// The silence a clip may hold after its last word; with
 /// [`CLIP_LEAD_SILENCE_SECONDS`] it makes the seam between two clips.
-pub const CLIP_TAIL_SILENCE_SECONDS: f64 = 0.18;
+pub const CLIP_TAIL_SILENCE_SECONDS: f64 = 0.09;
 /// What a full stop sounds like when it falls inside a clip.
 ///
 /// Two short sentences can share one synthesis request, and the engine renders
 /// their full stop at around 0.39 s. Derived from the seam above so the two
 /// lengths cannot drift: a full stop should sound the same whichever way the
-/// text was chunked.
+/// text was chunked, at half the former pause length.
 pub const FULL_STOP_PAUSE_SECONDS: f64 = CLIP_LEAD_SILENCE_SECONDS + CLIP_TAIL_SILENCE_SECONDS;
 /// How much of a comma's pause is kept; [`COMMA_PAUSE_MINIMUM_SECONDS`] is the
 /// least that is ever kept.
@@ -309,8 +311,8 @@ fn internal_pause_cut(window: &PauseWindow) -> Option<PauseWindow> {
         return None;
     }
     let keep = match window.kind {
-        // A full stop inside a clip gets the same length as the seam between
-        // two clips; anything already shorter is left alone.
+        // A full stop inside a clip gets the same shortened length as the seam
+        // between two clips; anything already shorter is left alone.
         Some(PauseKind::FullStop) => FULL_STOP_PAUSE_SECONDS,
         _ => (span * COMMA_PAUSE_FACTOR).max(COMMA_PAUSE_MINIMUM_SECONDS),
     };
@@ -382,8 +384,9 @@ pub fn cut_mp3_frames(
 
 /// A synthesized clip with its punctuation pauses at the chosen lengths.
 ///
-/// Commas are halved, full stops are brought to the length of the seam between
-/// two clips, and the lead and tail are trimmed so every seam is that length.
+/// Commas are halved, full stops are brought to half the former seam length
+/// between two clips, and the lead and tail are trimmed so every seam is that
+/// shortened length.
 /// Anything this cannot measure with confidence -- a file whose frames do not
 /// all parse, a clip with no word timings -- is returned exactly as given.
 #[must_use]
@@ -569,7 +572,11 @@ mod tests {
     }
 
     #[test]
-    fn a_full_stop_inside_a_clip_is_brought_to_the_seam_length() {
+    fn a_full_stop_inside_a_clip_is_brought_to_half_the_former_seam_length() {
+        assert_close(CLIP_LEAD_SILENCE_SECONDS, 0.03);
+        assert_close(CLIP_TAIL_SILENCE_SECONDS, 0.09);
+        assert_close(FULL_STOP_PAUSE_SECONDS, 0.12);
+
         let cuts = speech_pause_cuts(
             &words(&[(0.0, 1.0, "a"), (1.38, 1.44, "b")]),
             1.44,
@@ -583,9 +590,9 @@ mod tests {
     #[test]
     fn a_full_stop_already_short_enough_is_not_lengthened_or_shortened() {
         let cuts = speech_pause_cuts(
-            &words(&[(0.0, 1.0, "a"), (1.15, 1.20, "b")]),
+            &words(&[(0.0, 1.0, "a"), (1.10, 1.20, "b")]),
             1.2,
-            &[window(1.0, 1.15, Some(PauseKind::FullStop))],
+            &[window(1.0, 1.10, Some(PauseKind::FullStop))],
         );
 
         assert!(cuts.is_empty());
