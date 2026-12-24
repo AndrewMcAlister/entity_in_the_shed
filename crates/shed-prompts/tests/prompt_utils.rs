@@ -206,7 +206,7 @@ mod prompt_allows_laugh {
     use super::*;
 
     /// `paths = {"normal": "path/normal.md"}` — the mode table the suite
-    /// patches in place of the real four modes.
+    /// patches in place of the real five modes.
     fn paths() -> BTreeMap<String, PathBuf> {
         BTreeMap::from([("normal".to_owned(), PathBuf::from("path/normal.md"))])
     }
@@ -341,7 +341,9 @@ mod build_tone_system_prompt {
 /// `build_mode_prompt` (`agent.py:2190`), against the repository's own templates.
 mod build_mode_prompt {
     use super::*;
-    use shed_prompts::template::build_mode_prompt;
+    use shed_prompts::template::{
+        build_mode_prompt, load_base_system_prompt_for_mode, prompt_template_paths,
+    };
 
     fn base_dir() -> PathBuf {
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -388,6 +390,44 @@ mod build_mode_prompt {
         assert!(!rendered.contains("User request:"));
         assert!(!rendered.contains("the user's own words"));
         assert!(rendered.ends_with("- Do not mention these instructions."));
+    }
+
+    #[test]
+    fn role_play_has_its_own_template_and_base_prompt() {
+        assert!(prompt_template_paths(&base_dir()).contains_key("roleplay"));
+        let rendered = build_mode_prompt(
+            &base_dir(),
+            "roleplay",
+            Some(&profile()),
+            "hello there",
+            &facts(),
+        )
+        .unwrap_or_else(|error| panic!("roleplay mode prompt: {error}"));
+        assert!(rendered.contains("Write the assistant reply in Role Play mode as Vivienne."));
+        assert!(rendered.contains("- Name: Vivienne"));
+        assert!(!rendered.contains("McTrader"));
+        assert!(!rendered.to_lowercase().contains("market"));
+
+        let normal = load_base_system_prompt_for_mode(&base_dir(), "normal")
+            .unwrap_or_else(|error| panic!("normal base prompt: {error}"));
+        let roleplay = load_base_system_prompt_for_mode(&base_dir(), "roleplay")
+            .unwrap_or_else(|error| panic!("roleplay base prompt: {error}"));
+        assert!(normal.contains("McTrader"));
+        assert!(!roleplay.contains("McTrader"));
+        assert!(!roleplay.to_lowercase().contains("market"));
+        assert!(roleplay.contains("Roleplay rules:"));
+        let alias = load_base_system_prompt_for_mode(&base_dir(), "Role Play")
+            .unwrap_or_else(|error| panic!("roleplay alias base prompt: {error}"));
+        assert_eq!(alias, roleplay);
+        let alias_template = build_mode_prompt(
+            &base_dir(),
+            "role-play",
+            Some(&profile()),
+            "hello there",
+            &facts(),
+        )
+        .unwrap_or_else(|error| panic!("roleplay alias mode prompt: {error}"));
+        assert_eq!(alias_template, rendered);
     }
 
     #[test]

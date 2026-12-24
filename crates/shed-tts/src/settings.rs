@@ -6,10 +6,11 @@
 
 use crate::catalog::normalize_voice_depth;
 
-const DELIVERY_RATES: [(&str, f64, f64); 3] = [
+const DELIVERY_RATES: [(&str, f64, f64); 4] = [
     ("normal", 1.0, 72.0),
     ("spooky", 0.85, 40.0),
     ("shakespearean", 0.90, 72.0),
+    ("roleplay", 1.0, 72.0),
 ];
 
 /// The `whisper` tone's delivery: a little slower, a little lower, and softer
@@ -239,6 +240,13 @@ pub fn tts_settings(
     default_rate: f64,
 ) -> (f64, f64, Option<f64>) {
     let normalized = delivery_style.trim().to_lowercase();
+    // `/api/speak` can receive the page's display label. Canonicalize only the
+    // new Role Play aliases; existing modes keep their current lookup rules.
+    let normalized = if normalized == "role play" || normalized == "role-play" {
+        "roleplay".to_owned()
+    } else {
+        normalized
+    };
     let (mut rate, mut pitch) = DELIVERY_RATES
         .iter()
         .find(|(name, _, _)| *name == normalized)
@@ -280,6 +288,14 @@ pub fn edge_volume_string(volume: f64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn role_play_uses_neutral_delivery() {
+        for style in ["roleplay", "Role Play", "role-play"] {
+            let (rate, pitch, volume) = tts_settings(style, "", 1.0);
+            assert_eq!((rate, pitch, volume), (1.0, 72.0, None));
+        }
+    }
 
     #[test]
     fn the_alluring_tone_reads_the_numbers_the_user_set() {

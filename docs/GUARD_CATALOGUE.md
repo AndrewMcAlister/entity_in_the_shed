@@ -44,6 +44,7 @@ ported; **ported** = entry filled with live Rust locations and tests.
 | Duplicate-event guard (`run_agent` region) | `shed-chat` | pending (Stage 4) |
 | Reply completeness/usability recovery | `shed-chat::quality` | **ported** |
 | Prose tool-call envelope (`settle_prose_tool_calls`) | `shed-chat::document` | **ported** |
+| Role Play MCP isolation | `shed-http::api::chat` | **ported** |
 
 ## Entries
 
@@ -93,6 +94,22 @@ ported; **ported** = entry filled with live Rust locations and tests.
   turn is settled exactly once, and it warns — naming the tools and quoting the
   reply — because a marker reaching the reply at all means a call was about to
   be lost.
+
+## Role Play MCP isolation
+- Owner: `shed-http::api::chat::run_turn`, with `roleplay_requests_market_tools`
+  and the filtered `discovered` list passed to prompt construction and the tool loop.
+- Gates: whether either MCP service is discovered, offered to the engine, or described
+  in the runtime prompt. Ordinary Role Play turns offer no tools; an explicit
+  market-data, quote, watchlist/ticker, or trading-desk request opts back in.
+- Fires: `delivery_style == "roleplay"` without an explicit market request.
+  Clears: an explicit request, or any of the four original delivery styles.
+- Config: none.
+- Tests: `market_opt_in_distinguishes_requests_from_scene_mentions` in
+  `crates/shed-http/src/api/chat.rs`, plus the Role Play cases in
+  `crates/shed-http/tests/chat_tools.rs`.
+- Note: the shared Normal base prompt and MCP discovery are intentionally not
+  roleplay-aware. Filtering before both prompt assembly and tool execution keeps
+  scene turns from receiving McTrader/market instructions or tool schemas.
 
 Workspace gates already live (these guard the repo, not the runtime):
 

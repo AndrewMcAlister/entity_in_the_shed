@@ -28,12 +28,12 @@ use shed_prompts::tone::build_tone_system_prompt;
 
 /// The delivery styles the page offers (`deliveryStyleOptions`,
 /// `templates/index.html:477`), in the page's own order.
-pub const DELIVERY_STYLES: [&str; 4] = ["normal", "spooky", "shakespearean", "in-love"];
+pub const DELIVERY_STYLES: [&str; 5] = ["normal", "spooky", "shakespearean", "in-love", "roleplay"];
 
 /// `normalizeDeliveryStyle` (`templates/index.html:768`): the style a request
 /// asked for, or `normal` for anything else.
 ///
-/// The page only ever sends one of the four. This is what keeps a hand-written
+/// The page only ever sends one of the five. This is what keeps a hand-written
 /// request from choosing a mode the prompt loader would silently read as spooky
 /// (`load_prompt_template`'s fallback, `agent.py:2116`) while the sampler read
 /// it as normal — one answer, taken here, for the prompt, the sampler and the
@@ -41,6 +41,13 @@ pub const DELIVERY_STYLES: [&str; 4] = ["normal", "spooky", "shakespearean", "in
 #[must_use]
 pub fn normalize_delivery_style(style: &str) -> &'static str {
     let normalized = style.trim().to_lowercase();
+    // The page displays this mode as "Role Play"; accept that label as well as
+    // the wire value used by the chat request.
+    let normalized = if normalized == "role play" || normalized == "role-play" {
+        "roleplay".to_owned()
+    } else {
+        normalized
+    };
     DELIVERY_STYLES
         .iter()
         .find(|candidate| **candidate == normalized)
@@ -137,11 +144,14 @@ mod tests {
     use super::*;
 
     #[test]
-    fn an_unknown_style_reads_as_normal_and_the_four_read_as_themselves() {
+    fn an_unknown_style_reads_as_normal_and_the_five_read_as_themselves() {
         assert_eq!(normalize_delivery_style("normal"), "normal");
         assert_eq!(normalize_delivery_style("spooky"), "spooky");
         assert_eq!(normalize_delivery_style("Shakespearean"), "shakespearean");
         assert_eq!(normalize_delivery_style(" in-love "), "in-love");
+        assert_eq!(normalize_delivery_style("roleplay"), "roleplay");
+        assert_eq!(normalize_delivery_style(" Role Play "), "roleplay");
+        assert_eq!(normalize_delivery_style("role-play"), "roleplay");
         assert_eq!(normalize_delivery_style(""), "normal");
         assert_eq!(normalize_delivery_style("panto"), "normal");
     }

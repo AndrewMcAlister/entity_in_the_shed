@@ -43,6 +43,11 @@ behaviour is a client break; permitted divergences live in `PARITY.md`.
 
 - Body JSON; `deferred` parsed with a `parse_bool` equivalent, default
   `false`. Missing/empty `message` → `400` `code: "message_required"`.
+- `delivery_style` accepts the four original values plus the clone-only
+  `roleplay` value (displayed as **Role Play**; `Role Play`/`role-play` are
+  accepted aliases). Role Play uses its isolated prompt and suppresses MCP
+  discovery unless the message explicitly requests market data or a trading-desk
+  action; see `PARITY.md` for the opt-in rules.
 - **Busy path:** when the single conversation slot cannot be taken
   non-blockingly → **HTTP 200**
   `{"ok": true, "reply": "The Entity is in consultation with another, please try later."}`.
@@ -109,7 +114,9 @@ Request fields `text, voice, provider, character_id, preferred_language,
 delivery_style, tone` — **`rate`/`pitch` are not read from the request body**;
 they come from the delivery/tts maps and the server-resolved character profile
 (`voice_rate`/`voice_pitch`). Character roster entries may carry an authored
-`rate` multiplier (default `1.0`) beside `pitch`. Success: audio file with its mimetype + `X-TTS-Voice`,
+`rate` multiplier (default `1.0`) beside `pitch`. The Role Play display labels
+`Role Play` and `role-play` are canonicalized to `roleplay` for speech settings.
+Success: audio file with its mimetype + `X-TTS-Voice`,
 `X-TTS-Provider`, `X-TTS-Cache: hit|miss`, `Cache-Control: no-store`. Cache
 hits come from the durable cache and are **not deleted**; misses are served
 from a temp folder deleted shortly after serving. Failure:

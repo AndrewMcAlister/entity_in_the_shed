@@ -69,6 +69,7 @@ pub fn prompt_template_paths(base_dir: &Path) -> BTreeMap<String, PathBuf> {
         ("spooky", "prompt_spooky.md"),
         ("shakespearean", "prompt_shakespearean.md"),
         ("in-love", "prompt_in_love.md"),
+        ("roleplay", "prompt_roleplay.md"),
     ]
     .into_iter()
     .map(|(mode, file)| ((*mode).to_owned(), base_dir.join("prompts").join(file)))
@@ -122,13 +123,16 @@ pub fn load_prompt_template(base_dir: &Path, mode: &str) -> Result<PromptTemplat
     } else {
         mode.trim().to_lowercase()
     };
+    if normalized == "role play" || normalized == "role-play" {
+        normalized = "roleplay".to_owned();
+    }
 
     let paths = prompt_template_paths(base_dir);
     if !paths.contains_key(normalized.as_str()) {
         normalized = "spooky".to_owned();
     }
     // `PROMPT_TEMPLATE_PATHS[normalized_mode]`: the fallback above guarantees
-    // the mode is one of the four, so its path is always there.
+    // the mode is one of the five, so its path is always there.
     let path = match paths.get(normalized.as_str()) {
         Some(path) => path.clone(),
         None => {
@@ -208,7 +212,28 @@ pub fn prompt_allows_laugh(
 /// is about to spend seconds in the engine — and reports a missing one as the
 /// turn's own error rather than refusing to start without it.
 pub fn load_base_system_prompt(base_dir: &Path) -> Result<String, String> {
-    let path = base_dir.join("prompts").join("system_prompt.md");
+    load_base_system_prompt_file(base_dir, "system_prompt.md")
+}
+
+/// The base prompt for a delivery style. Role Play has its own base so the
+/// Normal mode's McTrader and market instructions never leak into a scene;
+/// every other style keeps the source's original base prompt.
+pub fn load_base_system_prompt_for_mode(
+    base_dir: &Path,
+    delivery_style: &str,
+) -> Result<String, String> {
+    let normalized = delivery_style.trim().to_lowercase();
+    let filename =
+        if normalized == "roleplay" || normalized == "role play" || normalized == "role-play" {
+            "system_prompt_roleplay.md"
+        } else {
+            "system_prompt.md"
+        };
+    load_base_system_prompt_file(base_dir, filename)
+}
+
+fn load_base_system_prompt_file(base_dir: &Path, filename: &str) -> Result<String, String> {
+    let path = base_dir.join("prompts").join(filename);
     let text = std::fs::read_to_string(&path)
         .map_err(|exc| format!("Failed to read the base system prompt: {exc}"))?
         .trim_start_matches('\u{feff}')

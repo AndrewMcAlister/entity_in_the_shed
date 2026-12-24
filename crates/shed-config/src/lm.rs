@@ -298,13 +298,18 @@ impl LmSampler {
             "shakespearean" => self.shakespearean_temperature,
             "spooky" => self.spooky_temperature,
             "in-love" => self.in_love_temperature,
+            // Role Play is deliberately as predictable as Normal; its scene
+            // instructions, rather than extra sampler heat, drive invention.
+            "roleplay" => self.normal_temperature,
             _ => self.normal_temperature,
         }
     }
 }
 
-/// The four per-delivery-style temperatures (`agent.py:417-420`), read in the
-/// order [`LmSampler`] publishes them: normal, in-love, spooky, shakespearean.
+/// The four configurable per-delivery-style temperatures (`agent.py:417-420`),
+/// read in the order [`LmSampler`] publishes them: normal, in-love, spooky,
+/// shakespearean. Role Play shares the Normal temperature rather than adding a
+/// fifth sampler setting.
 fn mode_temperatures(src: &EnvSource) -> [f64; 4] {
     [
         getenv_float(
@@ -718,6 +723,7 @@ mod tests {
         assert_eq!(engine.sampler.temperature_for("normal"), 0.1);
         assert_eq!(engine.sampler.temperature_for("in-love"), 0.1);
         assert_eq!(engine.sampler.temperature_for(" In-Love "), 0.1);
+        assert_eq!(engine.sampler.temperature_for("roleplay"), 0.1);
         assert_eq!(engine.sampler.temperature_for("spooky"), 0.65);
         assert_eq!(engine.sampler.temperature_for("shakespearean"), 0.5);
         assert_eq!(engine.sampler.temperature_for(""), 0.1);

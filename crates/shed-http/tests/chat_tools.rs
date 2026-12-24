@@ -431,6 +431,10 @@ async fn a_tool_call_is_executed_and_answered() {
     assert_eq!(engine.request_count(), 2, "the turn asked twice");
 
     let first = engine.request(0);
+    assert!(first["messages"][0]["content"]
+        .as_str()
+        .unwrap_or_default()
+        .contains("When the user asks about McTrader"));
     let tools = first.get("tools").and_then(Value::as_array);
     assert!(
         tools.is_some_and(|tools| tools.iter().any(|tool| {
@@ -647,6 +651,77 @@ async fn text_only_turn(reply: &str) -> (FakeEngine, FakeMcp) {
     let mcp = FakeMcp::start(json!([]), "").await;
     let engine = FakeEngine::start(vec![text_reply(reply)]).await;
     (engine, mcp)
+}
+
+#[tokio::test]
+async fn role_play_isolated_prompt_has_no_market_tools_by_default() {
+    let mcp = FakeMcp::start(
+        json!([{"name": "get_prices", "description": "Prices", "inputSchema": {"type": "object"}}]),
+        "AAPL 123.45",
+    )
+    .await;
+    let engine = FakeEngine::start(vec![text_reply("The dragon arrives.")]).await;
+
+    let (status, payload) = chat(
+        state(&engine, &mcp),
+        json!({"message": "The market is closed in this scene.", "delivery_style": "roleplay"}),
+        None,
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::OK, "{payload}");
+    assert_eq!(payload["delivery_style"], json!("roleplay"));
+    let request = engine.request(0);
+    assert!(
+        request.get("tools").is_none(),
+        "Role Play offers no tools: {request}"
+    );
+    assert!(
+        mcp.seen_auth().is_empty(),
+        "Role Play does not discover MCP services"
+    );
+    assert_eq!(request["temperature"], json!(0.1));
+    let system = request["messages"][0]["content"]
+        .as_str()
+        .unwrap_or_default();
+    assert!(system.contains("Write the assistant reply in Role Play mode as"));
+    assert!(!system.contains("When the user asks about McTrader"));
+    assert!(!system.contains("Market data and broker tools"));
+    assert!(!system.to_lowercase().contains("market data"));
+    assert!(system.contains("Available tools:\n(none this turn)"));
+}
+
+#[tokio::test]
+async fn role_play_market_request_opts_back_into_tools() {
+    let mcp = FakeMcp::start(
+        json!([{"name": "get_prices", "description": "Prices", "inputSchema": {"type": "object"}}]),
+        "AAPL 123.45",
+    )
+    .await;
+    let engine = FakeEngine::start(vec![
+        tool_call_reply(
+            "get_prices",
+            r#"{"symbols": ["AAPL"], "country_code": "US"}"#,
+        ),
+        text_reply("AAPL is at 123.45."),
+    ])
+    .await;
+
+    let (status, payload) = chat(
+        state(&engine, &mcp),
+        json!({"message": "What is the price of AAPL?", "delivery_style": "roleplay"}),
+        None,
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::OK, "{payload}");
+    assert_eq!(payload["delivery_style"], json!("roleplay"));
+    let first = engine.request(0);
+    assert!(
+        first.get("tools").is_some(),
+        "an explicit price request enables tools"
+    );
+    assert_eq!(last_call(&mcp).0, "get_prices");
 }
 
 #[tokio::test]

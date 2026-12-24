@@ -19,7 +19,7 @@ use shed_conversation::{
     read_conversation_record_file, write_conversation_record_file, ConversationMessage,
     ConversationRecord, ConversationRoot,
 };
-use shed_prompts::template::{build_mode_prompt, load_base_system_prompt};
+use shed_prompts::template::{build_mode_prompt, load_base_system_prompt_for_mode};
 use shed_store::resolve_client_id;
 use shed_text::text_or_empty;
 
@@ -70,11 +70,18 @@ async fn run_turn(
     let client_id = resolve_client_id(&text_or_empty(body.get("client_id")));
     let profile = character_profile(state, body);
     let client_ip = crate::api::auth::client_ip(headers, remote);
-    let discovered = crate::api::tools::discover_tools(state, client_ip.as_deref()).await;
 
     // One answer for the prompt, the sampler and the style the reply reports:
-    // the page's four delivery styles, and `normal` for anything else.
+    // the page's five delivery styles, and `normal` for anything else.
     let delivery_style = normalize_delivery_style(&text_or_empty(body.get("delivery_style")));
+    // Role Play is a scene, not a brokerage session. Keep both MCP services
+    // out of it unless the user explicitly asks for market data; every other
+    // mode retains the original discovery behaviour.
+    let discovered = if delivery_style == "roleplay" && !roleplay_requests_market_tools(message) {
+        Vec::new()
+    } else {
+        crate::api::tools::discover_tools(state, client_ip.as_deref()).await
+    };
     let now = utc_now();
     let system = system_prompt(state, body, &profile, message, delivery_style, &discovered)?;
     let conversation = Conversation::resolve(state, body, &profile, client_ip.as_deref());
@@ -109,6 +116,91 @@ async fn run_turn(
     ))
 }
 
+const ROLEPLAY_EXPLICIT_REQUESTS: &[&str] = &[
+    "start trader",
+    "stop trader",
+    "restart trader",
+    "stock exchange",
+    "exchange rate",
+    "exchange rates",
+    "account status",
+    "screener",
+];
+const ROLEPLAY_REQUEST_WORDS: &[&str] = &[
+    "what", "get", "show", "check", "find", "tell", "analyse", "analyze", "current", "latest",
+    "quote",
+];
+const ROLEPLAY_MARKET_WORDS: &[&str] = &[
+    "price",
+    "prices",
+    "market",
+    "stock",
+    "stocks",
+    "share",
+    "shares",
+    "position",
+    "positions",
+    "balance",
+    "account",
+    "equity",
+    "watchlist",
+    "portfolio",
+    "symbol",
+    "symbols",
+    "ticker",
+    "analysis",
+    "broker",
+];
+
+/// Whether a Role Play message explicitly asks for the market tool surface.
+/// Trading-desk actions, service-plus-intent requests, and quote/data requests
+/// opt in. Story, scene, and persona mentions do not: a character being a broker
+/// or a story set in a market is not a request to contact either MCP service.
+fn roleplay_requests_market_tools(message: &str) -> bool {
+    let normalized = message
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .to_lowercase();
+    if normalized.is_empty() {
+        return false;
+    }
+    let words: Vec<&str> = normalized
+        .split(|character: char| !character.is_alphanumeric())
+        .filter(|word| !word.is_empty())
+        .collect();
+
+    // These are scene/persona requests, not requests for live data. Check them
+    // before the keyword rules so "a story about the market" stays isolated.
+    let story_request = words.iter().any(|word| ["story", "tale"].contains(word))
+        && words
+            .iter()
+            .any(|word| ["tell", "write", "create", "make", "continue", "imagine"].contains(word));
+    let persona_description =
+        normalized.contains("my character") || normalized.contains("character is a");
+    if story_request || persona_description || normalized.contains("in this scene") {
+        return false;
+    }
+
+    if ROLEPLAY_EXPLICIT_REQUESTS
+        .iter()
+        .any(|request| normalized.contains(request))
+    {
+        return true;
+    }
+
+    let has_request_word = words
+        .iter()
+        .any(|word| ROLEPLAY_REQUEST_WORDS.contains(word));
+    let has_market_word = words
+        .iter()
+        .any(|word| ROLEPLAY_MARKET_WORDS.contains(word));
+    let service_plus_intent = normalized.contains("mctrader") && has_market_word;
+    let single_market_word =
+        words.len() == 1 && ROLEPLAY_MARKET_WORDS.contains(&words[0]) && words[0] != "broker";
+    service_plus_intent || (has_request_word && has_market_word) || single_market_word
+}
+
 /// The turn's one system message: the source's combined prompt, built from the
 /// files on disk, the character's own card and the tools this turn discovered.
 fn system_prompt(
@@ -120,7 +212,7 @@ fn system_prompt(
     discovered: &[crate::api::tools::DiscoveredTool],
 ) -> Result<String, String> {
     let base_dir = &state.config.base_dir;
-    let base = load_base_system_prompt(base_dir)?;
+    let base = load_base_system_prompt_for_mode(base_dir, delivery_style)?;
     let facts = shed_characters::profile::character_facts(Some(profile));
     let mode_prompt =
         build_mode_prompt(base_dir, delivery_style, Some(profile), user_text, &facts)?;
@@ -307,4 +399,38 @@ fn chat_payload(
         "streamed_sentences": 0,
         "voice_mode": false,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::roleplay_requests_market_tools;
+
+    #[test]
+    fn market_opt_in_distinguishes_requests_from_scene_mentions() {
+        let cases = [
+            ("What is the price of AAPL?", true),
+            ("show my mctrader balance", true),
+            ("check my broker position", true),
+            ("check my position", true),
+            ("start trader now", true),
+            ("stop trader", true),
+            ("restart trader please", true),
+            ("tell me about the watchlist", true),
+            ("analyse the ticker", true),
+            ("analyze my symbols", true),
+            ("how do I exchange a file", false),
+            ("my character is a broker", false),
+            ("tell me a story about the market", false),
+            ("The market is closed in this scene.", false),
+            ("what is mctrader", false),
+            ("hello", false),
+        ];
+        for (message, expected) in cases {
+            assert_eq!(
+                roleplay_requests_market_tools(message),
+                expected,
+                "unexpected opt-in decision for {message:?}"
+            );
+        }
+    }
 }

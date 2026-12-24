@@ -55,6 +55,7 @@
               <option value="spooky">Spooky</option>
               <option value="shakespearean">Shakespearean</option>
               <option value="in-love">In Love</option>
+              <option value="roleplay">Role Play</option>
           </select>
         </div>
         <div class="field-group settings-field">
@@ -440,7 +441,8 @@
       normal: { rate: 1.0, depth: 72, pitch: 1.0 },
       spooky: { rate: 0.85, depth: 40, pitch: 0.72 },
       shakespearean: { rate: 0.9, depth: 72, pitch: 1.0 },
-      'in-love': { rate: 0.95, depth: 72, pitch: 1.1 }
+      'in-love': { rate: 0.95, depth: 72, pitch: 1.1 },
+      roleplay: { rate: 1.0, depth: 72, pitch: 1.0 }
     });
     // Per-phrase voice tone presets. Keep in sync with TONE_TTS_SETTINGS in agent.py.
     // depth_delta is the server's pitch_delta in the same units; pitch_mult is
@@ -474,7 +476,7 @@
     // server will not cache a clip past TTS_CACHE_MAX_TEXT_CHARS and an uncached
     // clip is re-synthesized on every play -- see mobileChatHelpers.splitSpeechIntoChunks.
     const BROWSER_SPEECH_CHUNK_CHARS = 420;
-    const deliveryStyleOptions = Object.freeze(['normal', 'spooky', 'shakespearean', 'in-love']);
+    const deliveryStyleOptions = Object.freeze(['normal', 'spooky', 'shakespearean', 'in-love', 'roleplay']);
     const replyStartMessages = Object.freeze([
       'The veil trembles - @F something evil wafts into the room - who did it? Own up!',
       'The air chills - a spirit has joined the circle.',
@@ -767,8 +769,11 @@
 
     function normalizeDeliveryStyle(style) {
       const normalizedStyle = String(style || '').trim().toLowerCase();
-      if (deliveryStyleOptions.includes(normalizedStyle)) {
-        return normalizedStyle;
+      const canonicalStyle = normalizedStyle === 'role play' || normalizedStyle === 'role-play'
+        ? 'roleplay'
+        : normalizedStyle;
+      if (deliveryStyleOptions.includes(canonicalStyle)) {
+        return canonicalStyle;
       }
       return 'normal';
     }
@@ -804,6 +809,9 @@
       }
       if (normalizedStyle === 'in-love') {
         return 'In Love';
+      }
+      if (normalizedStyle === 'roleplay') {
+        return 'Role Play';
       }
       return 'Normal';
     }
