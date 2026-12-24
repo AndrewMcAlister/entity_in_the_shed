@@ -24,7 +24,9 @@ use std::sync::{Mutex, PoisonError};
 use serde_json::Value;
 use tracing::warn;
 
-use shed_text::{coerce_f64, coerce_voice_depth, py_float_repr, py_repr, py_str, text_or_empty};
+use shed_text::{
+    coerce_f64, coerce_rate, coerce_voice_depth, py_float_repr, py_repr, py_str, text_or_empty,
+};
 
 use crate::identity::{character_keys_from_entries, split_character_id};
 use crate::picker::slugify_character_name;
@@ -339,6 +341,16 @@ impl CharacterCatalog {
         match self.character_definition(id) {
             None => 72.0,
             Some(definition) => coerce_voice_depth(definition.get("pitch"), 72.0),
+        }
+    }
+
+    /// A character's normal-voice speaking-rate multiplier; 1.0 when absent or
+    /// unrecognised. The authored value is bounded by the shared speech rule.
+    #[must_use]
+    pub fn character_baseline_rate(&self, id: &str) -> f64 {
+        match self.character_definition(id) {
+            None => 1.0,
+            Some(definition) => coerce_rate(definition.get("rate"), 1.0),
         }
     }
 }

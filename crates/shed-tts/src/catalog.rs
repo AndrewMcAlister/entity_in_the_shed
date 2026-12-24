@@ -252,7 +252,9 @@ pub fn choose_tts_voice(
 /// Voice-depth coercion lives in [`shed_text::voice_depth`] because
 /// `shed-characters` validates authored pitches through the same rule; the
 /// re-export keeps the synthesis code's import in one place.
-pub use shed_text::{coerce_f64, coerce_voice_depth, normalize_voice_depth};
+pub use shed_text::{
+    coerce_f64, coerce_rate, coerce_voice_depth, normalize_rate, normalize_voice_depth,
+};
 
 #[cfg(test)]
 mod tests {

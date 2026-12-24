@@ -2698,6 +2698,16 @@
     return Math.max(0.25, Math.min(2.0, multiplier));
   }
 
+  function characterRateMultiplier(rate) {
+    // Character rate is a multiplier on the delivery rate: 1 is neutral and
+    // 0.7 is 30% slower. Missing or malformed values leave speech unchanged.
+    if (rate === undefined || rate === null || String(rate).trim() === '') {
+      return 1;
+    }
+    const value = Number(rate);
+    return Number.isFinite(value) ? Math.max(0.5, Math.min(1.5, value)) : 1;
+  }
+
   function dedupeKeyFor(entry) {
     // A character is identified by country, region and name -- never by its
     // voice file, so two characters sharing one voice stay two characters. The
@@ -2901,6 +2911,7 @@
     convertLegacyVoiceValue,
     characterDepthBias,
     characterPitchMultiplier,
+    characterRateMultiplier,
     dedupeKeyFor,
     buildCharacterOptionLabel,
     buildCharacterInfoText,

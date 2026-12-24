@@ -39,6 +39,23 @@ and SHA-256 are recorded in `tests/assets.manifest.json`. Existing country
 files are unchanged. The entries use existing English neural voices as
 placeholders until custom character voice models are installed.
 
+### Per-character speaking rates (2026-12-24)
+
+Character entries may author an optional `rate` multiplier beside `pitch`;
+missing or malformed values mean `1.0`, and authored values are bounded to
+`0.5..=1.5`. The picker exposes it as `rate`, and the internal profile exposes
+it as `voice_rate`. `/api/speak` resolves it from `character_id`; request-body
+`rate` and `pitch` remain ignored. Spock uses `0.7` with pitch `60`, and Sherlock
+Holmes uses Reginald's `en-GB-ThomasNeural` voice with `0.8` and pitch `70.2`
+(10% below Reginald's attached pitch of `78`).
+
+The frozen browser files changed to apply the multiplier to browser speech and
+browser fallback. Server-hosted reply and preface queues exclude it from their
+playback profile because `/api/speak` has already applied it during synthesis;
+this prevents a double slowdown. `static/app-helpers.js`,
+`templates/index.html`, and `tests/test_mobile_characters.js` are recorded in
+`tests/assets.manifest.json` along with the character and prompt-schema files.
+
 ### Structural changes (same behaviour, different internals)
 
 | Change | Reason |

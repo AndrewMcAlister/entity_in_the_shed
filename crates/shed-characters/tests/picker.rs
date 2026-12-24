@@ -220,6 +220,29 @@ fn sharing_a_voice_is_not_a_duplicate() {
     // Each keeps its own authored pitch rather than the voice's one depth.
     assert_eq!(roster[0]["pitch"], json!(ALPHA_PITCH));
     assert_eq!(roster[1]["pitch"], json!(BETA_PITCH));
+    assert_eq!(roster[0]["rate"], json!(1.0));
+    assert_eq!(roster[1]["rate"], json!(1.0));
+}
+
+#[test]
+fn fantasy_roster_carries_authored_rates_and_pitches() {
+    let real = catalog(&repo_root());
+    let roster = roster_for(&real, "Fantasy and Film");
+    let spock = roster
+        .iter()
+        .find(|entry| entry["character_name"].as_str() == Some("Spock"))
+        .unwrap_or_else(|| panic!("Spock missing from the roster"));
+    let sherlock = roster
+        .iter()
+        .find(|entry| entry["character_name"].as_str() == Some("Sherlock Holmes"))
+        .unwrap_or_else(|| panic!("Sherlock Holmes missing from the roster"));
+
+    assert_eq!(spock["name"], json!("en-GB-ThomasNeural"));
+    assert_eq!(spock["pitch"], json!(60.0));
+    assert_eq!(spock["rate"], json!(0.7));
+    assert_eq!(sherlock["name"], json!("en-GB-ThomasNeural"));
+    assert_eq!(sherlock["pitch"], json!(70.2));
+    assert_eq!(sherlock["rate"], json!(0.8));
 }
 
 #[test]
@@ -263,6 +286,7 @@ fn an_unauthored_entry_still_offers_every_field() {
     assert_eq!(gamma["label"], json!("Gamma")); // no region to append
     assert_eq!(gamma["character_region"], json!(""));
     assert_eq!(gamma["pitch"], json!(72.0)); // the default depth
+    assert_eq!(gamma["rate"], json!(1.0)); // the neutral speaking rate
     assert_eq!(gamma["gender"], json!("")); // neither file nor voice authored one
     for key in ["born", "job", "backstory"] {
         assert_eq!(gamma["details"][key], json!(""));

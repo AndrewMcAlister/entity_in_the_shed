@@ -959,6 +959,10 @@ fn profile_payload(
             "voice_pitch",
             json!(catalog.character_baseline_pitch(extras.identifier)),
         ),
+        (
+            "voice_rate",
+            json!(catalog.character_baseline_rate(extras.identifier)),
+        ),
         ("slug", json!(extras.slug)),
         ("region", json!(persona.region)),
         ("country", json!(persona.country)),

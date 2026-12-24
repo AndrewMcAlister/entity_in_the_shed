@@ -852,6 +852,16 @@
       return mobileChatHelpers.characterPitchMultiplier(character && character.pitch);
     }
 
+    function getSelectedCharacterRateMultiplier() {
+      const character = getSelectedVoice();
+      if (typeof mobileChatHelpers.characterRateMultiplier === 'function') {
+        return mobileChatHelpers.characterRateMultiplier(character && character.rate);
+      }
+      // A cached older helpers file has no rate helper; neutral is the safe
+      // fallback rather than breaking every speech profile.
+      return 1;
+    }
+
     // How much slower a vocalisation clip plays. The rate is the inverse of the
     // length: 0.5 doubled the sound, and 0.5/1.8 makes it 80% longer again. The
     // one place to tune how long the sound is.
@@ -865,9 +875,16 @@
     const VOCALIZATION_HUM_RATE_FACTOR = 0.125;
     const VOCALIZATION_HUM_RATE_FLOOR = 0.1;
 
-    function resolveSpeechProfile(mode, variant = 'base') {
+    function resolveSpeechProfile(mode, variant = 'base', includeCharacterRate = true) {
       const normalizedMode = normalizeDeliveryStyle(mode);
-      const baseRate = getEffectiveSpeechRate(mode);
+      // Server-hosted characters apply their rate in /api/speak. Their server
+      // queue passes false here so playback does not apply it a second time;
+      // browser speech and browser fallback keep the multiplier.
+      const baseRate = clampSpeechValue(
+        getEffectiveSpeechRate(mode) * (includeCharacterRate ? getSelectedCharacterRateMultiplier() : 1),
+        0.5,
+        1.5,
+      );
       // A character's baseline pitch biases the style's own pitch, so its normal
       // voice sits deeper (or higher) without disturbing how the styles behave.
       // Neutral characters leave both values exactly as they were.
@@ -2337,8 +2354,9 @@
 
     async function fetchSpeechAudio(text, voice, mode = getDeliveryStyle(), speechProfile = null, toneName = null, variant = 'base', pitchStart = null) {
       // Synthesis only. Playback is the queue's job so the next segment can be
-      // generated while this one is still being heard.
-      const profile = speechProfile || resolveSpeechProfile(mode, 'base');
+      // generated while this one is still being heard. The server applies the
+      // character rate, so the fallback playback profile excludes it too.
+      const profile = speechProfile || resolveSpeechProfile(mode, 'base', false);
       const fetchOptions = {
         method: 'POST',
         headers: buildJsonHeaders(),
@@ -2661,7 +2679,7 @@
           segment.text,
           chosenVoice,
           mode,
-          resolveSpeechProfile(mode, segment.variant),
+          resolveSpeechProfile(mode, segment.variant, false),
           segment.tone || null,
           segment.variant,
           segment.pitchStart,
@@ -2714,7 +2732,7 @@
             segment.text,
             chosenVoice,
             mode,
-            resolveSpeechProfile(mode, segment.variant),
+            resolveSpeechProfile(mode, segment.variant, false),
             segment.tone || null,
             segment.variant,
             segment.pitchStart,

@@ -99,6 +99,18 @@ test('characterPitchMultiplier stays inside the Web Speech range', () => {
   close(mobileChatHelpers.characterPitchMultiplier(130), 1.4833333333333334);
 });
 
+test('characterRateMultiplier defaults malformed values and clamps authored rates', () => {
+  assert.equal(mobileChatHelpers.characterRateMultiplier(undefined), 1);
+  assert.equal(mobileChatHelpers.characterRateMultiplier(null), 1);
+  assert.equal(mobileChatHelpers.characterRateMultiplier(''), 1);
+  assert.equal(mobileChatHelpers.characterRateMultiplier('   '), 1);
+  assert.equal(mobileChatHelpers.characterRateMultiplier('nonsense'), 1);
+  assert.equal(mobileChatHelpers.characterRateMultiplier(0.7), 0.7);
+  assert.equal(mobileChatHelpers.characterRateMultiplier('0.8'), 0.8);
+  assert.equal(mobileChatHelpers.characterRateMultiplier(0), 0.5);
+  assert.equal(mobileChatHelpers.characterRateMultiplier(2), 1.5);
+});
+
 test('dedupeKeyFor keys characters by the server identity and voices by speaker and locale', () => {
   // The server mints the identity; the client echoes it rather than deriving
   // one. No test here names a voice a character actually uses -- the voice is a

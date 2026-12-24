@@ -84,9 +84,29 @@ fn a_character_id_resolves_to_the_authored_person() {
     assert_eq!(profile["name"], json!("Beta"));
     assert_eq!(profile["slug"], json!("united-kingdom-beta"));
     assert_eq!(profile["voice_pitch"], json!(BETA_PITCH));
+    assert_eq!(profile["voice_rate"], json!(1.0));
     assert_eq!(profile["character_id"], json!(PITCHED_ID));
     // The character owns the voice file, not whatever the client claimed.
     assert_eq!(profile["voice_name"], json!(SHARED_VOICE));
+}
+
+#[test]
+fn fantasy_character_rates_and_pitches_reach_profiles() {
+    let real = catalog(&repo_root());
+    for (id, voice, pitch, rate) in [
+        ("Fantasy and Film:Spock", "en-GB-ThomasNeural", 60.0, 0.7),
+        (
+            "Fantasy and Film:Sherlock Holmes",
+            "en-GB-ThomasNeural",
+            70.2,
+            0.8,
+        ),
+    ] {
+        let profile = real.build_character_profile(None, Some(&json!(id)));
+        assert_eq!(profile["voice_name"], json!(voice), "{id}");
+        assert_eq!(profile["voice_pitch"], json!(pitch), "{id}");
+        assert_eq!(profile["voice_rate"], json!(rate), "{id}");
+    }
 }
 
 /// Port of `test_build_character_profile_reads_the_character_id_from_the_voice_payload`

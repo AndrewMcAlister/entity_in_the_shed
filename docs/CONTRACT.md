@@ -106,8 +106,10 @@ behaviour is a client break; permitted divergences live in `PARITY.md`.
 ## 4. `POST /api/speak` (8859–8941)
 
 Request fields `text, voice, provider, character_id, preferred_language,
-delivery_style, tone` — **`rate`/`pitch` are not read**; they come from the
-delivery/tts maps. Success: audio file with its mimetype + `X-TTS-Voice`,
+delivery_style, tone` — **`rate`/`pitch` are not read from the request body**;
+they come from the delivery/tts maps and the server-resolved character profile
+(`voice_rate`/`voice_pitch`). Character roster entries may carry an authored
+`rate` multiplier (default `1.0`) beside `pitch`. Success: audio file with its mimetype + `X-TTS-Voice`,
 `X-TTS-Provider`, `X-TTS-Cache: hit|miss`, `Cache-Control: no-store`. Cache
 hits come from the durable cache and are **not deleted**; misses are served
 from a temp folder deleted shortly after serving. Failure:

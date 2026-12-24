@@ -18,7 +18,7 @@ use std::collections::HashMap;
 use serde_json::{json, Map, Value};
 use tracing::warn;
 
-use shed_text::{coerce_voice_depth, py_str, text_or_empty, voice_tier};
+use shed_text::{coerce_rate, coerce_voice_depth, py_str, text_or_empty, voice_tier};
 
 use crate::catalog::{validate_character_voices, CharacterCatalog};
 use crate::identity::character_id;
@@ -76,6 +76,18 @@ fn voices_by_name(voices: &[Value]) -> HashMap<String, &Value> {
     by_name
 }
 
+/// Insert the delivery fields shared by every character roster entry.
+fn insert_delivery_fields(entry: &mut Map<String, Value>, definition: &Value) {
+    entry.insert(
+        "pitch".to_owned(),
+        json!(coerce_voice_depth(definition.get("pitch"), 72.0)),
+    );
+    entry.insert(
+        "rate".to_owned(),
+        json!(coerce_rate(definition.get("rate"), 1.0)),
+    );
+}
+
 /// One entry of the roster loop (`agent.py:2610-2651`); `None` is the
 /// `voice is None: continue` arm — a voice the catalog does not ship.
 fn roster_entry(
@@ -124,10 +136,7 @@ fn roster_entry(
             "edge"
         )),
     );
-    entry.insert(
-        "pitch".to_owned(),
-        json!(coerce_voice_depth(definition.get("pitch"), 72.0)),
-    );
+    insert_delivery_fields(&mut entry, definition);
     entry.insert(
         "locale".to_owned(),
         json!(py_or_text(voice.get("culture"), voice.get("locale"), "").trim()),

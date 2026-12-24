@@ -18,9 +18,9 @@ mod settings;
 mod speech_pauses;
 
 pub use catalog::{
-    choose_tts_voice, coerce_f64, coerce_voice_depth, list_available_voices, normalize_voice_depth,
-    voice_matches_language, voice_preference_score, voice_tier, VOICE_TIER_LEGACY,
-    VOICE_TIER_MULTILINGUAL, VOICE_TIER_NEURAL, VOICE_TIER_WEIGHT,
+    choose_tts_voice, coerce_f64, coerce_rate, coerce_voice_depth, list_available_voices,
+    normalize_rate, normalize_voice_depth, voice_matches_language, voice_preference_score,
+    voice_tier, VOICE_TIER_LEGACY, VOICE_TIER_MULTILINGUAL, VOICE_TIER_NEURAL, VOICE_TIER_WEIGHT,
 };
 pub use edge::{synthesize_edge, synthesize_edge_spoken, token, EdgeSynthesisError};
 pub use settings::{

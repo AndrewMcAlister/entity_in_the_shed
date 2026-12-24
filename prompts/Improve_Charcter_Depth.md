@@ -48,11 +48,11 @@ When enriching a JSON character profile, deepen each field with specific, humani
    - Keep all original keys (e.g., region, origin_detail, voice_style, mannerisms, backstory, backstory_lines).
    - Expand or rewrite values with richer detail while maintaining valid JSON formatting.
    - Write the keys in this exact order, and add no key that is not in it:
-     `name`, `voice`, `pitch`, `sex`, `region`, `born`, `job`, `origin_detail`,
+     `name`, `voice`, `pitch`, `rate`, `sex`, `region`, `born`, `job`, `origin_detail`,
      `voice_style`, `political_temperament`, `mannerisms`, `speech_register`,
      `backstory_lines`, `backstory`.
-     `speech_register` is the one optional member — keep it where it is if the entry
-     already has it, and do not invent one.
+     `speech_register` and `rate` are optional members — keep them where they are if the entry
+     already has them, and do not invent them.
    - The file holds `{ "characters": [ ... ] }` and nothing else. Add no other
      top-level key: the country is the filename, so a `country` key would contradict it.
    - Leave the array order exactly as it is. Position is load-bearing: a country that

@@ -118,6 +118,15 @@ fn with_character_baseline(
     } else {
         pitch
     };
+    let character_rate = profile
+        .get("voice_rate")
+        .and_then(Value::as_f64)
+        .unwrap_or(1.0);
+    let rate = if character_rate == 1.0 {
+        rate
+    } else {
+        shed_tts::normalize_rate(Some(rate * character_rate), rate)
+    };
     (rate, pitch, volume)
 }
 
@@ -137,4 +146,34 @@ fn audio_response(audio: Vec<u8>, voice: &str, provider: &str) -> Response<Body>
     headers.insert("X-TTS-Cache", HeaderValue::from_static("miss"));
     headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
     response
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn character_baseline_applies_rate_and_pitch_independently() {
+        let profile = json!({"voice_pitch": 60.0, "voice_rate": 0.7});
+        let (rate, pitch, volume) = with_character_baseline((1.0, 72.0, None), &profile);
+        assert!((rate - 0.7).abs() < 1e-9);
+        assert_eq!(pitch, 60.0);
+        assert_eq!(volume, None);
+    }
+
+    #[test]
+    fn missing_rate_preserves_the_existing_delivery() {
+        let profile = json!({"voice_pitch": 72.0});
+        let (rate, pitch, volume) = with_character_baseline((1.4, 40.0, Some(0.8)), &profile);
+        assert_eq!(rate, 1.4);
+        assert_eq!(pitch, 40.0);
+        assert_eq!(volume, Some(0.8));
+    }
+
+    #[test]
+    fn character_rate_is_bounded_after_composition() {
+        let profile = json!({"voice_pitch": 72.0, "voice_rate": 1.5});
+        let (rate, _, _) = with_character_baseline((1.5, 72.0, None), &profile);
+        assert_eq!(rate, 1.5);
+    }
 }
