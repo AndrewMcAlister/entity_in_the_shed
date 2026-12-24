@@ -101,6 +101,13 @@ fn fantasy_character_rates_and_pitches_reach_profiles() {
             70.2,
             0.8,
         ),
+        ("Fantasy and Film:Snow White", "en-US-AvaNeural", 98.4, 1.0),
+        (
+            "Fantasy and Film:Mickey Mouse",
+            "en-US-SteffanNeural",
+            130.0,
+            1.0,
+        ),
     ] {
         let profile = real.build_character_profile(None, Some(&json!(id)));
         assert_eq!(profile["voice_name"], json!(voice), "{id}");
@@ -346,6 +353,40 @@ fn yoda_speech_mannerisms_reach_the_real_prompt() {
     assert!(prompt.contains("Afraid, are you?"));
     assert!(prompt.contains("not every sentence is reversed"));
     assert!(prompt.contains("High-pitched yet gravelly and slightly breathy"));
+}
+
+/// The Ariel and Snow White speech guides must survive profile resolution and
+/// reach the real system prompt, including their delivery examples.
+#[test]
+fn ariel_and_snow_white_speech_guides_reach_the_real_prompt() {
+    let real = catalog(&repo_root());
+    for (id, expected_rule) in [
+        (
+            "Fantasy and Film:Ariel",
+            "Use conventional English sentence structure",
+        ),
+        (
+            "Fantasy and Film:Snow White",
+            "noticeable vibrato when singing",
+        ),
+    ] {
+        let profile = real.build_character_profile(None, Some(&json!(id)));
+        let rules = profile["speech_register"]
+            .as_array()
+            .cloned()
+            .unwrap_or_default();
+        assert_eq!(rules.len(), 14, "{id} authors the complete speech guide");
+
+        let prompt = build_character_system_prompt(&profile);
+        for rule in &rules {
+            let text = rule.as_str().unwrap_or_default();
+            assert!(
+                prompt.contains(text),
+                "{id} register rule missing from the prompt: {text}"
+            );
+        }
+        assert!(prompt.contains(expected_rule), "{id}: {prompt}");
+    }
 }
 
 /// Port of `test_a_character_without_a_speech_register_gets_no_register_block`

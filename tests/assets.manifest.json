@@ -28,7 +28,7 @@
     { "path": "characters/Equatorial_Guinea_characters.json", "bytes": 3960, "sha256": "90b0d584a3fc563e2eff18fc47dd2dfc8d8431e6f5dbdab9485b9ef38a669b98" },
     { "path": "characters/Estonia_characters.json", "bytes": 3518, "sha256": "38ac37867029f44a2b433aef4a8a0305684e69142b4bb80fe7d804d5f053db2e" },
     { "path": "characters/Ethiopia_characters.json", "bytes": 5127, "sha256": "e70a5aef81141b1e61b010c3d36e8d64a65a6a3d28b4275f104960eb9a8d396f" },
-    { "path": "characters/Fantasy_and_Film_characters.json", "bytes": 40713, "sha256": "03849a9570ead75c721791ba0fb1cd2862f090bd199c6760fd44a8f78bd354af" },
+    { "path": "characters/Fantasy_and_Film_characters.json", "bytes": 47944, "sha256": "9c5b27916d8924d83d39fe83043502e61b31a221e09a48dfdc8e9ce6c2ef0f8d" },
     { "path": "characters/Finland_characters.json", "bytes": 5180, "sha256": "177c994b82e2786baa1f21c12b2de210381b40509dc8c12116c99c64dfe1d9b9" },
     { "path": "characters/France_characters.json", "bytes": 13491, "sha256": "94b5c11ef9f5e8e4645678de9d4e43285506432201a8a15cebf24af5a8ec413f" },
     { "path": "characters/Georgia_characters.json", "bytes": 3428, "sha256": "c2f48367cfc90c56b4f7e68e2a7633d74b2f0850b63bb14891cab304a5d9f07d" },
