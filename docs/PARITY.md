@@ -30,6 +30,15 @@ references pin its behaviour. `/api/restart` is client-referenced;
 `/api/keyring` and `/api/unload-models` are documented operator surfaces with
 no Python tests — all three port at Stage 8 with **new** Rust tests.
 
+### Fantasy and Film character catalogue (2026-12-24)
+
+`characters/Fantasy_and_Film_characters.json` adds the user-requested film and
+fantasy cast as a new country named **Fantasy and Film**. It is intentionally
+new content rather than a copy from the Python source; its path, byte count,
+and SHA-256 are recorded in `tests/assets.manifest.json`. Existing country
+files are unchanged. The entries use existing English neural voices as
+placeholders until custom character voice models are installed.
+
 ### Structural changes (same behaviour, different internals)
 
 | Change | Reason |
